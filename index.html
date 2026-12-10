@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kor Sam ขอสาม</title>
+<meta name="claude:search" content="Kor Sam (ขอสาม) is a memory card game for phones: you against 2 to 5 computer players, Easy, Normal or Hard. Turn over anyone's lowest or highest card, or a card in the middle, and find three of a number before anyone else. Three trios, or the trio of lucky 7s, wins. Hand-drawn Thai animal cards on a wooden table seen from your seat, like a tabletop game.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kor Sam">
+<meta name="theme-color" content="#1a120c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a quiet evening card game at home, seen from your own chair.
+   IDEA   a plank table under one warm lamp: your hand held up at the bottom, the others' hands across the table,
+          the middle cards in a 3x3 grid. CSS 3D, one tilted table plane; every card is one element that flips and flies.
+   COLOUR warm room dark, honey wood, cream cards with the vermilion back (cards/*.webp, drawn by design/cards.html).
+   TYPE   Mali for names and numbers, IBM Plex Sans Thai for text. */
+:root{color-scheme:dark;--paper:#fbf5e6;--ink:#2b2420;--gold:#f2c14e;--red:#d8483a;--dim:#e6d6c2;--room:#1a120c;--panel:#1a120ccc}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(130% 90% at 50% 35%,#3b2818,var(--room) 70%);color:var(--paper);font:400 15px/1.4 'IBM Plex Sans Thai',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(10px,env(safe-area-inset-left))}
+.wrap[hidden]{display:none}
+h1,h2{font-family:Mali,'IBM Plex Sans Thai',cursive;font-weight:700}
+.btn{min-height:52px;padding:10px 18px;border-radius:16px;background:#ffffff1c;font-weight:600;font-size:17px}
+.btn.go{background:var(--gold);color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.icon{width:44px;height:44px;display:grid;place-items:center;border-radius:12px}
+.icon svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* start screen */
+#home{justify-content:center;align-items:center;text-align:center;gap:18px}
+.hero{position:relative;width:220px;height:150px}
+.hero img{position:absolute;top:0;width:96px;height:134px;left:62px;filter:drop-shadow(0 8px 12px #0008)}
+.hero img:first-child{transform:translateX(-58px) rotate(-12deg)}
+.hero img:last-child{transform:translateX(58px) rotate(12deg)}
+#home h1{margin:0;font-size:56px;line-height:1}
+#home .sub{margin:-8px 0 0;color:var(--dim);font-size:16px}
+.seg{display:flex;gap:6px;justify-content:center}
+.seg button{min-width:52px;min-height:44px;padding:6px 12px;border-radius:12px;background:#ffffff14;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.field{display:flex;flex-direction:column;gap:6px;align-items:center}
+.field>span{color:var(--dim);font-size:14px}
+.stack{display:flex;flex-direction:column;gap:10px;width:min(320px,100%)}
+/* table screen */
+header{display:flex;align-items:center;gap:4px}
+header h1{margin:0 auto 0 4px;font-size:22px}
+.status{display:flex;align-items:center;gap:10px;min-height:54px;background:var(--panel);border:1px solid #ffffff14;border-radius:14px;padding:5px 10px;position:relative;z-index:2}
+.status p{margin:0;flex:1;font-size:14px}
+.status.mine{border-color:var(--gold)}
+.status.fail{background:#6e2530e6}
+.status.trio{background:#7a5a12e6}
+.tray{display:flex;gap:4px}
+.tray img{width:30px;height:42px;border-radius:4px}
+.tray img.bad{outline:2px solid #f08fb0;outline-offset:1px}
+#view{position:relative;flex:1;margin:0 -10px}
+#stage{position:absolute;left:50%;top:0;width:390px;height:680px;transform-origin:50% 0;perspective:1000px;perspective-origin:50% 0}
+/* the table: planks run away from you, one lamp above the middle */
+#tbl{position:absolute;left:-35px;bottom:0;width:460px;height:820px;transform-origin:50% 100%;transform:rotateX(45deg);transform-style:preserve-3d;border-radius:20px 20px 0 0;
+  background:
+    radial-gradient(58% 42% at 50% 50%,#ffe9bf3a,#0000 72%),
+    radial-gradient(120% 90% at 50% 55%,#0000 55%,#1a0e0699),
+    repeating-linear-gradient(90deg,#0000 0 90px,#2a1608b3 90px 92px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='820'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.11 0.006' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.16 0 0 0 0 0.06 0.9 0 0 0 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+    linear-gradient(#9c5f2c,#c38449 55%,#b5763d)}
+#tbl::after{content:'';position:absolute;left:0;right:0;top:100%;height:30px;transform-origin:50% 0;transform:rotateX(-90deg);background:linear-gradient(#7a4a22,#3e240f)}
+#cards,#marks{position:absolute;inset:0;transform-style:preserve-3d}
+/* one card: front and back faces; the canonical transform keeps flips and flights smooth */
+.c{position:absolute;left:-30px;top:-84px;width:60px;height:84px;transform-style:preserve-3d;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,.75,.3,1);pointer-events:none}
+.c i{position:absolute;inset:0;border-radius:4.5px;background:var(--f) center/100% 100%;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 1px 1px #0006,0 4px 8px #0003}
+.c i+i{background-image:url(cards/back.webp);transform:rotateY(180deg)}
+.c.shown i{outline:3px solid var(--gold);outline-offset:-1px}
+.c.aim i{outline:3px solid var(--paper);outline-offset:1px}
+#cards.snap .c{transition:none}
+.hit{position:absolute;transform-origin:50% 100%;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
+.hit span{font:600 12px/1.3 'IBM Plex Sans Thai',sans-serif;background:#2b2420e0;color:var(--paper);border-radius:9px;padding:1px 8px}
+.hit.me{align-items:flex-start;padding:0}
+.hit.me span{background:var(--gold);color:var(--ink)}
+.hit:active{background:#f2c14e33}
+.hit:focus-visible{outline:3px solid var(--gold)}
+.plate{position:absolute;left:-70px;top:-26px;width:140px;height:26px;transform-origin:50% 100%;display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
+.plate b{font:700 14px/1.5 Mali,cursive;background:#2b2420e6;color:var(--paper);border-radius:12px;padding:0 10px;white-space:nowrap}
+.plate.now b{background:var(--gold);color:var(--ink)}
+.plate.now b::after{content:' …'}
+.sh{position:absolute;transform-origin:50% 100%;background:radial-gradient(closest-side,#000a,#0000);pointer-events:none}
+/* sheets */
+dialog{max-width:min(420px,92vw);border:0;border-radius:20px;padding:20px;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 10px;font-size:26px}
+dialog ol{padding-left:20px;margin:0 0 14px}
+dialog li{margin:0 0 6px}
+dialog .btn{background:#2b242014}
+dialog .btn.go{background:var(--ink);color:var(--paper)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1}
+.wintrios{display:flex;gap:6px;justify-content:center;margin:6px 0 16px}
+.wintrios img{width:64px;height:90px}
+@media (prefers-reduced-motion:reduce){.c{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<main class="wrap" id="home">
+  <div class="hero" aria-hidden="true"><img src="cards/3.webp" alt=""><img src="cards/7.webp" alt=""><img src="cards/back.webp" alt=""></div>
+  <h1>ขอสาม</h1>
+  <p class="sub">Kor Sam · ask for three</p>
+  <div class="field"><span>Players (you + computers)</span><div class="seg" id="segN"></div></div>
+  <div class="field"><span>Computer players</span><div class="seg" id="segL"></div></div>
+  <div class="stack">
+    <button class="btn go" id="start">New game</button>
+    <button class="btn" id="cont" hidden>Continue</button>
+    <button class="btn" data-open="rules">How to play</button>
+  </div>
+</main>
+
+<main class="wrap" id="table" hidden>
+  <header>
+    <h1>ขอสาม</h1>
+    <button class="icon" data-open="rules" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg></button>
+    <button class="icon" data-open="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <div class="status" id="status" aria-live="polite"><p></p><div class="tray"></div></div>
+  <p class="sr" id="myhand"></p>
+  <div id="view"><div id="stage"><div id="tbl"><div id="cards"></div><div id="marks"></div></div></div></div>
+</main>
+
+<dialog id="rules">
+  <h2>How to play</h2>
+  <ol>
+    <li>36 cards: 1 to 12, three of each. Every hand is sorted low to high and kept hidden. Some cards lie face down in the middle.</li>
+    <li>On your turn, turn cards over one at a time. Each one can be <b>anyone's lowest or highest card</b> (yours too) or <b>any card in the middle</b>.</li>
+    <li>Every card must match the first. A different number ends your turn and all the cards go back where they were, so remember what you saw.</li>
+    <li>Three matching cards make a <b>trio</b>: you keep it and your turn ends.</li>
+    <li>Win at once with <b>three trios</b>, or with the <b>trio of 7s</b>.</li>
+  </ol>
+  <form method="dialog"><button class="btn go" style="width:100%">Got it</button></form>
+</dialog>
+
+<dialog id="menu">
+  <h2>Menu</h2>
+  <div class="stack" style="width:100%">
+    <button class="btn" id="sound"></button>
+    <button class="btn" id="quit">Back to start (game is saved)</button>
+    <form method="dialog"><button class="btn go" style="width:100%">Close</button></form>
+  </div>
+</dialog>
+
+<dialog id="win">
+  <h2 id="winT"></h2>
+  <div class="wintrios" id="winC"></div>
+  <div class="row"><button class="btn go" id="again">Play again</button><button class="btn" id="home2">Start screen</button></div>
+</dialog>
+
+<script type="module">
+import {DEAL, LEVELS, NAMES, newGame, reveal, endTurn, botMove, cardAt} from './game.js';
+import {play, snd} from './sound.js';
+
+const KEY = 'korsam-game', PREF = 'korsam-prefs', $ = s => document.querySelector(s);
+// storage may be missing in a sandboxed frame: the game still plays, it just isn't saved
+const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const pref = Object.assign({n: 4, level: 'normal', sound: true}, get(PREF));
+if (!LEVELS.includes(pref.level)) pref.level = 'normal'; // 'sharp' from the first version
+snd.on = pref.sound;
+let S = null, busy = false, flash = null, aim = -1, hold = null;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const key = m => m.t === 'm' ? `m:${m.i}` : `${m.t}:${m.p}`;
+const parse = s => { const [t, x] = s.split(':'); return t === 'm' ? {t, i: +x} : {t, p: +x}; };
+const name = p => NAMES[p];
+const savePref = () => put(PREF, pref);
+const save = () => { if (S) put(KEY, S); };
+for (let v = 1; v <= 12; v++) new Image().src = `cards/${v}.webp`;
+
+// ---- start screen
+function seg(el, opts, get, set) {
+  el.innerHTML = opts.map(([v, t]) => `<button aria-pressed="${get() === v}" data-v="${v}">${t}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; set(opts.find(o => String(o[0]) === b.dataset.v)[0]); savePref(); seg(el, opts, get, set); };
+}
+seg($('#segN'), [[3, '3'], [4, '4'], [5, '5'], [6, '6']], () => pref.n, v => { pref.n = v; });
+seg($('#segL'), [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], () => pref.level, v => { pref.level = v; });
+function home() {
+  S = null;
+  const saved = get(KEY);
+  $('#cont').hidden = !(saved && saved.v === 2 && saved.winner < 0);
+  $('#home').hidden = false; $('#table').hidden = true;
+}
+async function begin(st, deal) {
+  S = st; busy = true; flash = null; aim = -1; hold = null;
+  const G = S;
+  $('#home').hidden = true; $('#table').hidden = false;
+  $('#cards').innerHTML = S.vals.map(v => `<div class="c" style="--f:url(cards/${v}.webp)"><i></i><i></i></div>`).join('');
+  fit(); save();
+  const els = $('#cards').children;
+  if (deal) { // every card starts in one pile in the middle, then flies to its place
+    $('#cards').classList.add('snap');
+    [...els].forEach((el, id) => { el.style.transform = T({x: CX, y: G0 + 160, lz: id * .4, ry: 180, s: SM}); });
+    els[0].offsetWidth;
+    $('#cards').classList.remove('snap');
+    [...S.hands.flat(), ...S.mid].forEach((c, k) => { els[c.id].style.transitionDelay = `${k * 28}ms`; });
+    play('slide', .7);
+    render();
+    await wait(36 * 28 + 500);
+    [...els].forEach(el => { el.style.transitionDelay = ''; });
+  } else {
+    $('#cards').classList.add('snap'); render(); els[0].offsetWidth; $('#cards').classList.remove('snap');
+  }
+  if (S !== G) return;
+  busy = false; render(); next();
+}
+$('#start').onclick = () => begin(newGame(pref.n, pref.level), true);
+$('#cont').onclick = () => begin(get(KEY), false);
+$('#again').onclick = () => { $('#win').close(); begin(newGame(S.hands.length, S.level), true); };
+$('#home2').onclick = () => { $('#win').close(); home(); };
+$('#quit').onclick = () => { $('#menu').close(); home(); };
+const soundLabel = () => { $('#sound').textContent = `Sound: ${snd.on ? 'on' : 'off'}`; };
+$('#sound').onclick = () => { snd.on = pref.sound = !snd.on; savePref(); soundLabel(); };
+soundLabel();
+document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) $('#' + b.dataset.open).showModal(); });
+
+// ---- the table, in table pixels: x across (0-460, play area 35-425), y from the far edge (0) to you (820)
+const CW = 60, CH = 84, CX = 230, L = 35, R = 425, W = R - L;
+const SM = 1.15, SO = 1, SME = 1.32, SP = .45;  // card scale: middle, others' hands, your hand, trios
+const RXO = -62, RXME = -66;                     // hands stand up off the table, leaning back a little
+const YF = 112, G0 = 250, GAP = 14, YS = 528, YM = 792; // far seats, grid top, side seats, your hand
+const SLOT = CW * SM + GAP, ROW = CH * SM + GAP, GH = 3 * ROW - GAP;
+// one transform shape for every card, so moving between places animates cleanly
+const T = ({x, y, rx = 0, lx = 0, ly = 0, lz = 0, ry = 0, s = 1}) =>
+  `translate3d(${x}px,${y}px,0) rotateX(${rx}deg) translate3d(${lx}px,${ly}px,${lz}px) rotateY(${ry}deg) scale(${s})`;
+
+// where each player sits: around the far side, with the 4th and 5th computer players at the sides
+function seats() {
+  const n = S.hands.length, k = n - 1, len = DEAL[n][0], f = k <= 3 ? k : k - 2, g = [];
+  const step = (room, s) => Math.max(6, Math.min(14, (room - 12 - CW * s) / Math.max(1, len - 1)));
+  g[0] = {x: CX, y: YM, s: SME, rx: RXME, step: Math.min(44, (W - 60 - CW * SME) / Math.max(1, len - 1))}; // the near edge looks wider, so leave a margin
+  const far = k <= 3 ? [...Array(k)].map((_, j) => j + 1) : [...Array(f)].map((_, j) => j + 2);
+  far.forEach((p, j) => { g[p] = {x: L + W * (j + .5) / f, y: YF, s: SO, rx: RXO, step: step(W / f, SO)}; });
+  if (k >= 4) {
+    const s = .85, st = step((W - 3 * SLOT) / 2, s), w = CW * s + (len - 1) * st;
+    g[1] = {x: L + w / 2 + 2, y: YS, s, rx: RXO, step: st};
+    g[k] = {x: R - w / 2 - 2, y: YS, s, rx: RXO, step: st};
+  }
+  return g;
+}
+// middle slot i: a 3x3 grid, fewer rows centred, a short last row centred
+function slot(i) {
+  const m = S.mid.length, rows = Math.ceil(m / 3), r = Math.floor(i / 3), cols = r === rows - 1 ? m - 3 * r : 3;
+  const top = G0 + (3 - rows) * ROW / 2;
+  return {x: CX + (i % 3 - (cols - 1) / 2) * SLOT, y: top + r * ROW + CH * SM};
+}
+const pileAt = (p, g) => p === 0 ? {x: CX, y: G0 + GH + 64} : {x: g[p].x, y: g[p].y + 56};
+
+function layout() {
+  const g = seats(), P = [];
+  S.hands.forEach((h, p) => h.forEach((c, i) => {
+    const {x, y, s, rx, step} = g[p], lx = (i - (h.length - 1) / 2) * step;
+    P[c.id] = {x, y, rx, s, lx, ly: c.up ? (p ? -20 : -28) : 0, lz: c.up ? 20 + i : i * .8, ry: p && !c.up ? 180 : 0};
+  }));
+  S.mid.forEach((c, i) => { if (c) P[c.id] = {...slot(i), lz: c.up ? 14 : .5, ry: c.up ? 0 : 180, s: SM}; });
+  S.trios.forEach((vs, p) => vs.forEach((v, t) => {
+    const {x, y} = pileAt(p, g);
+    let k = 0;
+    S.vals.forEach((w, id) => { if (w === v) { P[id] = {x: x + (t - (vs.length - 1) / 2) * 30 + k * 2.5, y: y - k * 2.5, lz: .5 + k * .6, s: SP}; k++; } });
+  }));
+  return P;
+}
+
+function fit() {
+  const v = $('#view'), f = Math.min(v.clientWidth / 390, v.clientHeight / 680);
+  $('#stage').style.transform = `translateX(-50%) scale(${f})`;
+}
+
+function render() {
+  if (!S) return;
+  const P = layout(), els = $('#cards').children, g = seats();
+  if (hold) hold.ids.forEach(id => { P[id] = hold.P[id]; });
+  P.forEach((q, id) => {
+    const el = els[id], tr = T(q);
+    if (el.style.transform !== tr) el.style.transform = tr;
+    el.classList.toggle('aim', id === aim);
+    el.classList.toggle('shown', !!q.lz && q.lz >= 20 && q.rx === RXME);
+  });
+  const mine = S.turn === 0 && !busy && S.winner < 0;
+  let h = '';
+  // computer players: name plate, a shadow under the hand, Low and High halves on your turn
+  for (let p = 1; p < S.hands.length; p++) {
+    const {x, y, s, rx, step} = g[p], hand = S.hands[p], hw = CW * s + Math.max(0, hand.length - 1) * step;
+    if (hand.length) h += `<div class="sh" style="left:${-hw / 2 - 10}px;top:-26px;width:${hw + 20}px;height:26px;transform:${T({x, y: y + 8, lz: .2})}"></div>`;
+    h += `<div class="plate ${S.turn === p ? 'now' : ''}" style="transform:${T({x, y, rx, ly: -CH * s - 4})}"><b>${name(p)}${hand.length ? '' : ' · no cards'}</b></div>`;
+    if (mine && hand.some(c => !c.up)) {
+      const w = hw / 2 + 6, ht = CH * s + 6;
+      for (const [t, lx, label] of [['lo', -w / 2, 'Low'], ['hi', w / 2, 'High']])
+        h += `<button class="hit" data-m="${t}:${p}" aria-label="${name(p)}'s ${t === 'lo' ? 'lowest' : 'highest'} card" style="left:${-w / 2}px;top:${-ht}px;width:${w}px;height:${ht}px;transform:${T({x, y, rx, lx, lz: 30})}"><span>${label}</span></button>`;
+    }
+  }
+  // your hand: the lowest and highest cards still down
+  {
+    const {x, y, rx, step} = g[0], hand = S.hands[0], lo = hand.findIndex(c => !c.up), hi = hand.findLastIndex(c => !c.up);
+    const cw = CW * SME, hw = cw + Math.max(0, hand.length - 1) * step, at = i => (i - (hand.length - 1) / 2) * step;
+    h += `<div class="sh" style="left:${-hw / 2 - 14}px;top:-30px;width:${hw + 28}px;height:30px;transform:${T({x, y: y + 10, lz: .2})}"></div>`;
+    if (mine && lo >= 0) {
+      const ht = CH * SME + 24, one = lo === hi;
+      const box = (a, b, t, label, aria) => `<button class="hit me" data-m="${t}:0" aria-label="${aria}" style="left:${-(b - a) / 2}px;top:${-ht}px;width:${b - a}px;height:${ht}px;transform:${T({x, y, rx, lx: (a + b) / 2, lz: 30})}"><span>${label}</span></button>`;
+      if (!one) h += box(at(hi) - cw / 2, at(hi) + cw / 2 + 4, 'hi', 'High', `Your highest card, ${hand[hi].v}`);
+      h += one ? box(at(lo) - cw / 2 - 4, at(lo) + cw / 2 + 4, 'lo', 'Low / High', `Your last card, ${hand[lo].v}`)
+        : box(at(lo) - cw / 2 - 4, at(lo) - cw / 2 + Math.max(step, 42), 'lo', 'Low', `Your lowest card, ${hand[lo].v}`);
+    }
+    $('#myhand').textContent = hand.length ? `Your hand: ${hand.map(c => c.v).join(', ')}` : 'Your hand is empty.';
+  }
+  if (mine) S.mid.forEach((c, i) => {
+    if (!c || c.up) return;
+    const w = CW * SM + 8, ht = CH * SM + 8;
+    h += `<button class="hit" data-m="m:${i}" aria-label="Middle card ${i + 1}" style="left:${-w / 2}px;top:${-ht}px;width:${w}px;height:${ht}px;transform:${T({...slot(i), ly: 4, lz: 30})}"></button>`;
+  });
+  $('#marks').innerHTML = h;
+  status();
+}
+
+function status() {
+  const el = $('#status'), p = el.querySelector('p'), tray = el.querySelector('.tray');
+  el.className = 'status' + (flash ? ' ' + (flash.k === 'fail' ? 'fail' : 'trio') : S.turn === 0 && S.winner < 0 ? ' mine' : '');
+  const you = flash && flash.p === 0;
+  if (flash?.k === 'fail') {
+    p.textContent = `${you ? 'You' : name(flash.p)} turned over ${flash.a} then ${flash.b}. No match: the cards go back.`;
+    tray.innerHTML = S.rev.map((r, i) => `<img src="cards/${r.v}.webp" alt="${r.v}" class="${i === S.rev.length - 1 ? 'bad' : ''}">`).join('');
+  } else if (flash) {
+    p.textContent = flash.k === 'win' ? `${you ? 'You win' : name(flash.p) + ' wins'} with ${flash.v === 7 ? 'the trio of 7s' : 'three trios'}!` : `${you ? 'You' : name(flash.p)} made a trio of ${flash.v}s!`;
+    tray.innerHTML = [flash.v, flash.v, flash.v].map(v => `<img src="cards/${v}.webp" alt="${v}">`).join('');
+  } else {
+    const r = S.rev, mine = S.turn === 0;
+    p.textContent = r.length
+      ? `${mine ? 'You are' : name(S.turn) + ' is'} looking for ${r[0].v}s: ${r.length} of 3.${mine ? ' Turn over the next card.' : ''}`
+      : mine ? 'Your turn: tap Low or High on any hand, or a middle card.' : `${name(S.turn)}'s turn…`;
+    tray.innerHTML = r.map(x => `<img src="cards/${x.v}.webp" alt="${x.v}">`).join('');
+  }
+}
+
+async function step(m) {
+  const G = S;
+  busy = true; flash = null; aim = -1;
+  const c = cardAt(S, m), first = S.rev[0]?.v;
+  // where the face-up cards are now, so a trio shows all three in place before it flies to its owner
+  c.up = true; const pre = layout(); c.up = false;
+  const ids = [...S.hands.flat(), ...S.mid.filter(Boolean)].filter(x => x.up).map(x => x.id).concat(c.id);
+  const r = reveal(S, m);
+  play('flip');
+  if (r === 'more') { save(); busy = false; render(); return next(); }
+  flash = r === 'fail' ? {k: 'fail', p: S.turn, a: first, b: c.v} : {k: r, p: S.turn, v: c.v};
+  if (r !== 'fail') { play('win', .8); hold = {ids, P: pre}; }
+  render();
+  await wait(r === 'fail' ? 1700 : 1300);
+  if (S !== G) return;
+  hold = null;
+  if (r === 'fail') play('slide', .6);
+  if (r === 'win') { put(KEY, null); render(); await wait(700); if (S === G) showWin(); return; }
+  endTurn(S); flash = null; busy = false;
+  save(); render(); next();
+}
+
+async function next() {
+  if (!S || S.winner >= 0 || S.turn === 0) return;
+  const G = S;
+  busy = true; render();
+  await wait(S.rev.length ? 650 : 900);
+  if (S !== G) return;
+  const m = botMove(S);
+  aim = cardAt(S, m).id; render();
+  await wait(450);
+  if (S !== G) return;
+  step(m);
+}
+
+function showWin() {
+  const w = S.winner;
+  $('#winT').textContent = w === 0 ? 'You win!' : `${name(w)} wins`;
+  $('#winC').innerHTML = S.trios[w].map(v => `<img src="cards/${v}.webp" alt="trio of ${v}s">`).join('');
+  $('#win').showModal();
+}
+
+$('#table').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]');
+  if (!b || busy || !S || S.turn !== 0 || S.winner >= 0) return;
+  step(parse(b.dataset.m));
+});
+addEventListener('resize', () => { if (S) fit(); });
+home();
+if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
