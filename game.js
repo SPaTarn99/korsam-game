@@ -3,23 +3,26 @@
 // Every card must match the first. A mismatch ends the turn and everything goes back; three matching cards are a trio.
 // Win at once with three trios, or with the trio of 7s.
 export const DEAL = {3: [9, 9], 4: [7, 8], 5: [6, 6], 6: [5, 6]}; // players: [cards each, cards in the middle]
-export const NAMES = ['You', 'Nam', 'Ton', 'Fah', 'Beam', 'Pang'];
+export const NAMES = ['Nam', 'Ton', 'Fah', 'Beam', 'Pang', 'Mint']; // computer players
 export const LEVELS = ['easy', 'normal', 'hard'];
 export const MEMORY = {easy: 0.4, normal: 0.75, hard: 1}; // chance a computer player remembers a card it saw
 
-export function newGame(players, level = 'normal', rnd = Math.random) {
+// people: names of the real players, in the first seats; computers take the rest
+export function newGame(players, level = 'normal', rnd = Math.random, people = ['You']) {
   const deck = [];
   for (let v = 1; v <= 12; v++) deck.push(v, v, v);
   for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
   const cards = deck.map((v, id) => ({id, v, up: false}));
   const [h, m] = DEAL[players];
   return {
-    v: 2, level, turn: 0, rev: [], winner: -1,
+    v: 2, at: Date.now(), n: 0, level, turn: 0, rev: [], winner: -1, // at: which deal; n: cards turned over so far
+    names: [...people, ...NAMES.filter(x => !people.includes(x))].slice(0, players),
+    bot: Array.from({length: players}, (_, p) => p >= people.length),
     vals: deck.slice(), // card id -> number, so the table can draw collected trios with the same cards
     hands: Array.from({length: players}, (_, p) => cards.slice(p * h, p * h + h).sort((a, b) => a.v - b.v)),
     mid: cards.slice(players * h, players * h + m),
     trios: Array.from({length: players}, () => []),
-    mem: Array.from({length: players}, () => []), // card ids each computer player remembers; player 0 is the person
+    mem: Array.from({length: players}, () => []), // card ids each seat remembers, people's too: a computer can take over a seat
   };
 }
 
@@ -39,8 +42,9 @@ export function reveal(S, m, rnd = Math.random) {
   if (!c || c.up || S.winner >= 0) throw new Error('bad move');
   c.up = true;
   S.rev.push({...m, v: c.v});
+  S.n++;
   // S.levels (one per player) is only set by check.mjs to pit levels against each other
-  S.mem.forEach((ids, p) => { if (p && !ids.includes(c.id) && rnd() < MEMORY[S.levels?.[p] || S.level]) ids.push(c.id); });
+  S.mem.forEach((ids, p) => { if (!ids.includes(c.id) && rnd() < MEMORY[S.levels?.[p] || S.level]) ids.push(c.id); });
   if (c.v !== S.rev[0].v) return 'fail';
   if (S.rev.length < 3) return 'more';
   S.trios[S.turn].push(c.v);
@@ -136,4 +140,24 @@ function smartMove(S, rnd, level) {
     if (ev > bs) { bs = ev; best = m; }
   }
   return best;
+}
+
+// Names come from other phones and end up in innerHTML.
+export const clean = t => String(t ?? '').replace(/[<>&"']/g, '').trim().slice(0, 12);
+
+// A table sent by another phone, rebuilt from checked values only; null if it isn't a table.
+export function sane(x) {
+  const int = (v, lo, hi) => { if (!Number.isInteger(v) || v < lo || v > hi) throw new Error('bad table'); return v; };
+  try {
+    const n = int(x.hands.length, 3, 6), vals = x.vals.map(v => int(v, 1, 12));
+    int(vals.length, 36, 36); int(x.mid.length, 6, 9);
+    for (const k of ['trios', 'names', 'bot']) int(x[k].length, n, n);
+    const card = c => ({id: int(c.id, 0, 35), v: vals[c.id], up: c.up === true});
+    return {
+      v: 2, at: int(x.at, 0, 1e15), n: int(x.n, 0, 1e6), turn: int(x.turn, 0, n - 1), winner: int(x.winner, -1, n - 1), vals,
+      hands: x.hands.map(h => h.map(card)), mid: x.mid.map(c => c && card(c)),
+      trios: x.trios.map(t => t.map(v => int(v, 1, 12))), rev: x.rev.map(r => ({v: int(r.v, 1, 12)})),
+      names: x.names.map(clean), bot: x.bot.map(b => b === true),
+    };
+  } catch { return null; }
 }

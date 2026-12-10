@@ -1,6 +1,6 @@
 // Offline support: try the network first so updates arrive, fall back to the cached copy.
-const CACHE = 'korsam-v1';
-const FILES = ['./', './index.html', './game.js', './sound.js', './sounds/flip.mp3', './sounds/slide.mp3', './sounds/win.mp3', './manifest.webmanifest', './icon-180.png', './icon-512.png',
+const CACHE = 'korsam-v2';
+const FILES = ['./', './index.html', './game.js', './net.js', './sound.js', './sounds/flip.mp3', './sounds/slide.mp3', './sounds/win.mp3', './manifest.webmanifest', './icon-180.png', './icon-512.png',
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 'back'].map(n => `./cards/${n}.webp`)];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

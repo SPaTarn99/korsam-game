@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kor Sam ขอสาม</title>
-<meta name="claude:search" content="Kor Sam (ขอสาม) is a memory card game for phones: you against 2 to 5 computer players, Easy, Normal or Hard. Turn over anyone's lowest or highest card, or a card in the middle, and find three of a number before anyone else. Three trios, or the trio of lucky 7s, wins. Hand-drawn Thai animal cards on a wooden table seen from your seat, like a tabletop game.">
+<meta name="claude:search" content="Kor Sam (ขอสาม) is a memory card game for phones: you against 2 to 5 computer players, Easy, Normal or Hard, or online with friends, each on their own phone with a room code. Turn over anyone's lowest or highest card, or a card in the middle, and find three of a number before anyone else. Three trios, or the trio of lucky 7s, wins. Hand-drawn Thai animal cards on a wooden table seen from your seat, like a tabletop game.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,7 +24,8 @@
    TYPE   Mali for names and numbers, IBM Plex Sans Thai for text. */
 :root{color-scheme:dark;--paper:#fbf5e6;--ink:#2b2420;--gold:#f2c14e;--red:#d8483a;--dim:#e6d6c2;--room:#1a120c;--panel:#1a120ccc}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden} /* both: the table spills past the edges and would widen the page on a phone */
 body{background:radial-gradient(130% 90% at 50% 35%,#3b2818,var(--room) 70%);color:var(--paper);font:400 15px/1.4 'IBM Plex Sans Thai',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -53,7 +54,8 @@ h1,h2{font-family:Mali,'IBM Plex Sans Thai',cursive;font-weight:700}
 .stack{display:flex;flex-direction:column;gap:10px;width:min(320px,100%)}
 /* table screen */
 header{display:flex;align-items:center;gap:4px}
-header h1{margin:0 auto 0 4px;font-size:22px}
+header h1{margin:0 0 0 4px;font-size:22px}
+#tag{margin:0 auto 0 8px;color:var(--dim);font-size:13px}
 .status{display:flex;align-items:center;gap:10px;min-height:54px;background:var(--panel);border:1px solid #ffffff14;border-radius:14px;padding:5px 10px;position:relative;z-index:2}
 .status p{margin:0;flex:1;font-size:14px}
 .status.mine{border-color:var(--gold)}
@@ -88,7 +90,7 @@ header h1{margin:0 auto 0 4px;font-size:22px}
 .hit:active{background:#f2c14e33}
 .hit:focus-visible{outline:3px solid var(--gold)}
 .plate{position:absolute;left:-70px;top:-26px;width:140px;height:26px;transform-origin:50% 100%;display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
-.plate b{font:700 14px/1.5 Mali,cursive;background:#2b2420e6;color:var(--paper);border-radius:12px;padding:0 10px;white-space:nowrap}
+.plate b{font:700 14px/1.5 Mali,cursive;background:#2b2420e6;color:var(--paper);border-radius:12px;padding:0 10px;white-space:nowrap;max-width:128px;overflow:hidden;text-overflow:ellipsis}
 .plate.now b{background:var(--gold);color:var(--ink)}
 .plate.now b::after{content:' …'}
 .sh{position:absolute;transform-origin:50% 100%;background:radial-gradient(closest-side,#000a,#0000);pointer-events:none}
@@ -102,6 +104,19 @@ dialog .btn{background:#2b242014}
 dialog .btn.go{background:var(--ink);color:var(--paper)}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row .btn{flex:1}
+dialog p{margin:0 0 12px}
+dialog label{display:block;margin:0 0 12px;font-weight:600}
+dialog input{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;font:600 18px 'IBM Plex Sans Thai',sans-serif;color:var(--ink);background:#fff;border:2px solid #2b242040;border-radius:12px;-webkit-user-select:text;user-select:text}
+#code{text-transform:uppercase;letter-spacing:.2em}
+#formE{color:#a3271b;font-weight:600}
+#formE:empty{display:none}
+#lcode{font:700 40px/1 Mali,cursive;letter-spacing:.12em;text-align:center;-webkit-user-select:text;user-select:text}
+dialog .field{align-items:stretch;margin:0 0 12px}
+dialog .field>span{color:inherit;font-weight:600}
+dialog .seg{gap:4px}
+dialog .seg button{flex:1;min-width:40px;padding:6px 0;background:#2b242014}
+dialog .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+dialog .btn:disabled{opacity:.4}
 .wintrios{display:flex;gap:6px;justify-content:center;margin:6px 0 16px}
 .wintrios img{width:64px;height:90px}
 @media (prefers-reduced-motion:reduce){.c{transition-duration:.01s}}
@@ -117,13 +132,14 @@ dialog .btn.go{background:var(--ink);color:var(--paper)}
   <div class="stack">
     <button class="btn go" id="start">New game</button>
     <button class="btn" id="cont" hidden>Continue</button>
+    <div class="row"><button class="btn" id="joinb">Join a room</button><button class="btn" id="hostb">Host a room</button></div>
     <button class="btn" data-open="rules">How to play</button>
   </div>
 </main>
 
 <main class="wrap" id="table" hidden>
   <header>
-    <h1>ขอสาม</h1>
+    <h1>ขอสาม</h1><span id="tag"></span>
     <button class="icon" data-open="rules" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg></button>
     <button class="icon" data-open="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </header>
@@ -148,7 +164,8 @@ dialog .btn.go{background:var(--ink);color:var(--paper)}
   <h2>Menu</h2>
   <div class="stack" style="width:100%">
     <button class="btn" id="sound"></button>
-    <button class="btn" id="quit">Back to start (game is saved)</button>
+    <button class="btn" id="seat" hidden></button>
+    <button class="btn" id="quit"></button>
     <form method="dialog"><button class="btn go" style="width:100%">Close</button></form>
   </div>
 </dialog>
@@ -156,27 +173,60 @@ dialog .btn.go{background:var(--ink);color:var(--paper)}
 <dialog id="win">
   <h2 id="winT"></h2>
   <div class="wintrios" id="winC"></div>
+  <p id="winP" hidden>The host can start another game.</p>
   <div class="row"><button class="btn go" id="again">Play again</button><button class="btn" id="home2">Start screen</button></div>
 </dialog>
 
+<dialog id="form">
+  <h2 id="formT"></h2>
+  <form id="formF">
+    <label id="codeL">Room code<input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <label>Your name<input id="nick" maxlength="12" autocomplete="nickname"></label>
+    <p id="formE" role="alert"></p>
+    <div class="row"><button class="btn" type="button" id="formX">Cancel</button><button class="btn go" id="formGo"></button></div>
+  </form>
+</dialog>
+
+<dialog id="lobby">
+  <h2>Room</h2>
+  <p id="lcode"></p>
+  <p id="ltip"></p>
+  <ol id="who"></ol>
+  <div id="lset">
+    <div class="field"><span>Computer players</span><div class="seg" id="segB"></div></div>
+    <div class="field"><span>How they play</span><div class="seg" id="segR"></div></div>
+  </div>
+  <p id="lst" role="status"></p>
+  <div class="row"><button class="btn" id="lleave">Leave</button><button class="btn" id="llink">Send link</button><button class="btn go" id="ldeal">Deal</button></div>
+</dialog>
+
+<dialog id="note">
+  <h2 id="noteT"></h2>
+  <p id="noteP"></p>
+  <form method="dialog"><button class="btn go" style="width:100%">OK</button></form>
+</dialog>
+
 <script type="module">
-import {DEAL, LEVELS, NAMES, newGame, reveal, endTurn, botMove, cardAt} from './game.js';
+import {DEAL, LEVELS, NAMES, newGame, moves, reveal, endTurn, botMove, cardAt, clean, sane} from './game.js';
 import {play, snd} from './sound.js';
 
-const KEY = 'korsam-game', PREF = 'korsam-prefs', $ = s => document.querySelector(s);
+const KEY = 'korsam-game', PREF = 'korsam-prefs', ROOM = 'korsam-room', RGAME = 'korsam-room-game', $ = s => document.querySelector(s);
 // storage may be missing in a sandboxed frame: the game still plays, it just isn't saved
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const pref = Object.assign({n: 4, level: 'normal', sound: true}, get(PREF));
 if (!LEVELS.includes(pref.level)) pref.level = 'normal'; // 'sharp' from the first version
 snd.on = pref.sound;
-let S = null, busy = false, flash = null, aim = -1, hold = null;
+// me: this phone's seat; NET: the online room it is in; hold: the table just before a trio leaves it, shown for a moment
+let S = null, me = 0, NET = null, busy = false, flash = null, aim = -1, hold = null;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const key = m => m.t === 'm' ? `m:${m.i}` : `${m.t}:${m.p}`;
 const parse = s => { const [t, x] = s.split(':'); return t === 'm' ? {t, i: +x} : {t, p: +x}; };
-const name = p => NAMES[p];
+const name = p => p === me ? 'You' : S.names[p];
 const savePref = () => put(PREF, pref);
-const save = () => { if (S) put(KEY, S); };
+// called only where a game can pick up again: at the start of a turn or after a matching card
+const save = () => { put(NET ? RGAME : KEY, S); saveRoom(); };
+const sfx = ks => ks.split(' ').forEach(k => play(k, {win: .8, slide: .6}[k]));
 for (let v = 1; v <= 12; v++) new Image().src = `cards/${v}.webp`;
 
 // ---- start screen
@@ -187,43 +237,59 @@ function seg(el, opts, get, set) {
 seg($('#segN'), [[3, '3'], [4, '4'], [5, '5'], [6, '6']], () => pref.n, v => { pref.n = v; });
 seg($('#segL'), [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], () => pref.level, v => { pref.level = v; });
 function home() {
-  S = null;
+  S = null; me = 0;
   const saved = get(KEY);
   $('#cont').hidden = !(saved && saved.v === 2 && saved.winner < 0);
   $('#home').hidden = false; $('#table').hidden = true;
 }
-async function begin(st, deal) {
-  S = st; busy = true; flash = null; aim = -1; hold = null;
-  const G = S;
+// put the cards on the table; a new deal starts as one pile in the middle and flies to its places
+const DEALT = 36 * 28 + 500;
+function lay(deal) {
   $('#home').hidden = true; $('#table').hidden = false;
   $('#cards').innerHTML = S.vals.map(v => `<div class="c" style="--f:url(cards/${v}.webp)"><i></i><i></i></div>`).join('');
-  fit(); save();
-  const els = $('#cards').children;
-  if (deal) { // every card starts in one pile in the middle, then flies to its place
-    $('#cards').classList.add('snap');
-    [...els].forEach((el, id) => { el.style.transform = T({x: CX, y: G0 + 160, lz: id * .4, ry: 180, s: SM}); });
-    els[0].offsetWidth;
-    $('#cards').classList.remove('snap');
-    [...S.hands.flat(), ...S.mid].forEach((c, k) => { els[c.id].style.transitionDelay = `${k * 28}ms`; });
-    play('slide', .7);
-    render();
-    await wait(36 * 28 + 500);
-    [...els].forEach(el => { el.style.transitionDelay = ''; });
-  } else {
-    $('#cards').classList.add('snap'); render(); els[0].offsetWidth; $('#cards').classList.remove('snap');
-  }
-  if (S !== G) return;
-  busy = false; render(); next();
+  fit();
+  const els = [...$('#cards').children];
+  $('#cards').classList.add('snap');
+  if (deal) els.forEach((el, id) => { el.style.transform = T({x: CX, y: G0 + 160, lz: id * .4, ry: 180, s: SM}); }); else render();
+  els[0].offsetWidth;
+  $('#cards').classList.remove('snap');
+  if (!deal) return;
+  [...S.hands.flat(), ...S.mid].forEach((c, k) => { if (c) els[c.id].style.transitionDelay = `${k * 28}ms`; });
+  render();
+  setTimeout(() => els.forEach(el => { el.style.transitionDelay = ''; }), DEALT);
+}
+async function begin(st, deal) {
+  const G = S = st;
+  me = 0; busy = true; flash = null; aim = -1; hold = null;
+  S.names ||= ['You', ...NAMES].slice(0, S.hands.length); S.bot ||= S.hands.map((_, p) => p > 0); // games saved before rooms
+  lay(deal); save();
+  if (deal) { sfx('slide'); share('slide', true); await wait(DEALT); }
+  if (S === G) next();
 }
 $('#start').onclick = () => begin(newGame(pref.n, pref.level), true);
 $('#cont').onclick = () => begin(get(KEY), false);
-$('#again').onclick = () => { $('#win').close(); begin(newGame(S.hands.length, S.level), true); };
-$('#home2').onclick = () => { $('#win').close(); home(); };
-$('#quit').onclick = () => { $('#menu').close(); home(); };
+$('#again').onclick = () => { $('#win').close(); if (NET) return toLobby(); begin(newGame(S.hands.length, S.level), true); };
+$('#home2').onclick = $('#quit').onclick = () => { $('#win').close(); $('#menu').close(); if (NET) leave(); else home(); };
 const soundLabel = () => { $('#sound').textContent = `Sound: ${snd.on ? 'on' : 'off'}`; };
 $('#sound').onclick = () => { snd.on = pref.sound = !snd.on; savePref(); soundLabel(); };
 soundLabel();
-document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) $('#' + b.dataset.open).showModal(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-open]');
+  if (!b) return;
+  if (b.dataset.open === 'menu') menu();
+  $('#' + b.dataset.open).showModal();
+});
+const away = () => NET?.host && S.winner < 0 && !busy && S.turn !== me; // the game waits for a friend
+function menu() {
+  $('#quit').textContent = !NET ? 'Back to start (game is saved)' : NET.host ? 'Close the room' : 'Leave the room';
+  const back = NET && !NET.host && S.bot[me];
+  $('#seat').hidden = !away() && !back;
+  $('#seat').textContent = back ? 'Take my seat back' : `Let a computer play for ${name(S.turn)}`;
+  $('#seat').onclick = () => {
+    $('#menu').close();
+    if (back) hello(); else if (away()) takeOver(S.turn);
+  };
+}
 
 // ---- the table, in table pixels: x across (0-460, play area 35-425), y from the far edge (0) to you (820)
 const CW = 60, CH = 84, CX = 230, L = 35, R = 425, W = R - L;
@@ -235,7 +301,8 @@ const SLOT = CW * SM + GAP, ROW = CH * SM + GAP, GH = 3 * ROW - GAP;
 const T = ({x, y, rx = 0, lx = 0, ly = 0, lz = 0, ry = 0, s = 1}) =>
   `translate3d(${x}px,${y}px,0) rotateX(${rx}deg) translate3d(${lx}px,${ly}px,${lz}px) rotateY(${ry}deg) scale(${s})`;
 
-// where each player sits: around the far side, with the 4th and 5th computer players at the sides
+// where each player sits, seen from this phone: you at the near edge, the next player on your left, and so on round;
+// the others take the far side, and with 5 or 6 players one sits at each side
 function seats() {
   const n = S.hands.length, k = n - 1, len = DEAL[n][0], f = k <= 3 ? k : k - 2, g = [];
   const step = (room, s) => Math.max(6, Math.min(14, (room - 12 - CW * s) / Math.max(1, len - 1)));
@@ -247,7 +314,7 @@ function seats() {
     g[1] = {x: L + w / 2 + 2, y: YS, s, rx: RXO, step: st};
     g[k] = {x: R - w / 2 - 2, y: YS, s, rx: RXO, step: st};
   }
-  return g;
+  return S.hands.map((_, p) => g[(p - me + n) % n]);
 }
 // middle slot i: a 3x3 grid, fewer rows centred, a short last row centred
 function slot(i) {
@@ -255,16 +322,16 @@ function slot(i) {
   const top = G0 + (3 - rows) * ROW / 2;
   return {x: CX + (i % 3 - (cols - 1) / 2) * SLOT, y: top + r * ROW + CH * SM};
 }
-const pileAt = (p, g) => p === 0 ? {x: CX, y: G0 + GH + 64} : {x: g[p].x, y: g[p].y + 56};
+const pileAt = (p, g) => p === me ? {x: CX, y: G0 + GH + 64} : {x: g[p].x, y: g[p].y + 56};
 
-function layout() {
+function layout(X) {
   const g = seats(), P = [];
-  S.hands.forEach((h, p) => h.forEach((c, i) => {
+  X.hands.forEach((h, p) => h.forEach((c, i) => {
     const {x, y, s, rx, step} = g[p], lx = (i - (h.length - 1) / 2) * step;
-    P[c.id] = {x, y, rx, s, lx, ly: c.up ? (p ? -20 : -28) : 0, lz: c.up ? 20 + i : i * .8, ry: p && !c.up ? 180 : 0};
+    P[c.id] = {x, y, rx, s, lx, ly: c.up ? (p !== me ? -20 : -28) : 0, lz: c.up ? 20 + i : i * .8, ry: p !== me && !c.up ? 180 : 0};
   }));
-  S.mid.forEach((c, i) => { if (c) P[c.id] = {...slot(i), lz: c.up ? 14 : .5, ry: c.up ? 0 : 180, s: SM}; });
-  S.trios.forEach((vs, p) => vs.forEach((v, t) => {
+  X.mid.forEach((c, i) => { if (c) P[c.id] = {...slot(i), lz: c.up ? 14 : .5, ry: c.up ? 0 : 180, s: SM}; });
+  X.trios.forEach((vs, p) => vs.forEach((v, t) => {
     const {x, y} = pileAt(p, g);
     let k = 0;
     S.vals.forEach((w, id) => { if (w === v) { P[id] = {x: x + (t - (vs.length - 1) / 2) * 30 + k * 2.5, y: y - k * 2.5, lz: .5 + k * .6, s: SP}; k++; } });
@@ -279,21 +346,21 @@ function fit() {
 
 function render() {
   if (!S) return;
-  const P = layout(), els = $('#cards').children, g = seats();
-  if (hold) hold.ids.forEach(id => { P[id] = hold.P[id]; });
+  const X = hold || S, P = layout(X), els = $('#cards').children, g = seats();
   P.forEach((q, id) => {
     const el = els[id], tr = T(q);
     if (el.style.transform !== tr) el.style.transform = tr;
     el.classList.toggle('aim', id === aim);
     el.classList.toggle('shown', !!q.lz && q.lz >= 20 && q.rx === RXME);
   });
-  const mine = S.turn === 0 && !busy && S.winner < 0;
+  const mine = S.turn === me && !busy && S.winner < 0;
   let h = '';
-  // computer players: name plate, a shadow under the hand, Low and High halves on your turn
-  for (let p = 1; p < S.hands.length; p++) {
-    const {x, y, s, rx, step} = g[p], hand = S.hands[p], hw = CW * s + Math.max(0, hand.length - 1) * step;
+  // the other players: name plate, a shadow under the hand, Low and High halves on your turn
+  for (let p = 0; p < S.hands.length; p++) {
+    if (p === me) continue;
+    const {x, y, s, rx, step} = g[p], hand = X.hands[p], hw = CW * s + Math.max(0, hand.length - 1) * step;
     if (hand.length) h += `<div class="sh" style="left:${-hw / 2 - 10}px;top:-26px;width:${hw + 20}px;height:26px;transform:${T({x, y: y + 8, lz: .2})}"></div>`;
-    h += `<div class="plate ${S.turn === p ? 'now' : ''}" style="transform:${T({x, y, rx, ly: -CH * s - 4})}"><b>${name(p)}${hand.length ? '' : ' · no cards'}</b></div>`;
+    h += `<div class="plate ${S.turn === p ? 'now' : ''}" style="transform:${T({x, y, rx, ly: -CH * s - 4})}"><b>${name(p)}${NET && S.bot[p] ? ' · bot' : ''}${hand.length ? '' : ' · no cards'}</b></div>`;
     if (mine && hand.some(c => !c.up)) {
       const w = hw / 2 + 6, ht = CH * s + 6;
       for (const [t, lx, label] of [['lo', -w / 2, 'Low'], ['hi', w / 2, 'High']])
@@ -302,12 +369,12 @@ function render() {
   }
   // your hand: the lowest and highest cards still down
   {
-    const {x, y, rx, step} = g[0], hand = S.hands[0], lo = hand.findIndex(c => !c.up), hi = hand.findLastIndex(c => !c.up);
+    const {x, y, rx, step} = g[me], hand = X.hands[me], lo = hand.findIndex(c => !c.up), hi = hand.findLastIndex(c => !c.up);
     const cw = CW * SME, hw = cw + Math.max(0, hand.length - 1) * step, at = i => (i - (hand.length - 1) / 2) * step;
     h += `<div class="sh" style="left:${-hw / 2 - 14}px;top:-30px;width:${hw + 28}px;height:30px;transform:${T({x, y: y + 10, lz: .2})}"></div>`;
     if (mine && lo >= 0) {
       const ht = CH * SME + 24, one = lo === hi;
-      const box = (a, b, t, label, aria) => `<button class="hit me" data-m="${t}:0" aria-label="${aria}" style="left:${-(b - a) / 2}px;top:${-ht}px;width:${b - a}px;height:${ht}px;transform:${T({x, y, rx, lx: (a + b) / 2, lz: 30})}"><span>${label}</span></button>`;
+      const box = (a, b, t, label, aria) => `<button class="hit me" data-m="${t}:${me}" aria-label="${aria}" style="left:${-(b - a) / 2}px;top:${-ht}px;width:${b - a}px;height:${ht}px;transform:${T({x, y, rx, lx: (a + b) / 2, lz: 30})}"><span>${label}</span></button>`;
       if (!one) h += box(at(hi) - cw / 2, at(hi) + cw / 2 + 4, 'hi', 'High', `Your highest card, ${hand[hi].v}`);
       h += one ? box(at(lo) - cw / 2 - 4, at(lo) + cw / 2 + 4, 'lo', 'Low / High', `Your last card, ${hand[lo].v}`)
         : box(at(lo) - cw / 2 - 4, at(lo) - cw / 2 + Math.max(step, 42), 'lo', 'Low', `Your lowest card, ${hand[lo].v}`);
@@ -320,13 +387,14 @@ function render() {
     h += `<button class="hit" data-m="m:${i}" aria-label="Middle card ${i + 1}" style="left:${-w / 2}px;top:${-ht}px;width:${w}px;height:${ht}px;transform:${T({...slot(i), ly: 4, lz: 30})}"></button>`;
   });
   $('#marks').innerHTML = h;
+  $('#tag').textContent = NET ? `Room ${NET.code}${NET.st === 'online' ? '' : ' · connecting'}` : '';
   status();
 }
 
 function status() {
   const el = $('#status'), p = el.querySelector('p'), tray = el.querySelector('.tray');
-  el.className = 'status' + (flash ? ' ' + (flash.k === 'fail' ? 'fail' : 'trio') : S.turn === 0 && S.winner < 0 ? ' mine' : '');
-  const you = flash && flash.p === 0;
+  el.className = 'status' + (flash ? ' ' + (flash.k === 'fail' ? 'fail' : 'trio') : S.turn === me && S.winner < 0 ? ' mine' : '');
+  const you = flash && flash.p === me;
   if (flash?.k === 'fail') {
     p.textContent = `${you ? 'You' : name(flash.p)} turned over ${flash.a} then ${flash.b}. No match: the cards go back.`;
     tray.innerHTML = S.rev.map((r, i) => `<img src="cards/${r.v}.webp" alt="${r.v}" class="${i === S.rev.length - 1 ? 'bad' : ''}">`).join('');
@@ -334,7 +402,7 @@ function status() {
     p.textContent = flash.k === 'win' ? `${you ? 'You win' : name(flash.p) + ' wins'} with ${flash.v === 7 ? 'the trio of 7s' : 'three trios'}!` : `${you ? 'You' : name(flash.p)} made a trio of ${flash.v}s!`;
     tray.innerHTML = [flash.v, flash.v, flash.v].map(v => `<img src="cards/${v}.webp" alt="${v}">`).join('');
   } else {
-    const r = S.rev, mine = S.turn === 0;
+    const r = S.rev, mine = S.turn === me;
     p.textContent = r.length
       ? `${mine ? 'You are' : name(S.turn) + ' is'} looking for ${r[0].v}s: ${r.length} of 3.${mine ? ' Turn over the next card.' : ''}`
       : mine ? 'Your turn: tap Low or High on any hand, or a middle card.' : `${name(S.turn)}'s turn…`;
@@ -342,55 +410,217 @@ function status() {
   }
 }
 
+// draw the table here and, from a room's host, on every friend's phone
+function show(sounds = '') { sfx(sounds); render(); share(sounds); }
+
 async function step(m) {
   const G = S;
   busy = true; flash = null; aim = -1;
   const c = cardAt(S, m), first = S.rev[0]?.v;
-  // where the face-up cards are now, so a trio shows all three in place before it flies to its owner
-  c.up = true; const pre = layout(); c.up = false;
-  const ids = [...S.hands.flat(), ...S.mid.filter(Boolean)].filter(x => x.up).map(x => x.id).concat(c.id);
+  // the table with this card face up, so a trio shows all three in place before it flies to its owner
+  c.up = true; const pre = structuredClone(S); c.up = false;
   const r = reveal(S, m);
-  play('flip');
-  if (r === 'more') { save(); busy = false; render(); return next(); }
+  if (r === 'more') { save(); return next('flip'); }
   flash = r === 'fail' ? {k: 'fail', p: S.turn, a: first, b: c.v} : {k: r, p: S.turn, v: c.v};
-  if (r !== 'fail') { play('win', .8); hold = {ids, P: pre}; }
-  render();
+  if (r !== 'fail') hold = pre;
+  show(r === 'fail' ? 'flip' : 'flip win');
   await wait(r === 'fail' ? 1700 : 1300);
   if (S !== G) return;
   hold = null;
-  if (r === 'fail') play('slide', .6);
-  if (r === 'win') { put(KEY, null); render(); await wait(700); if (S === G) showWin(); return; }
-  endTurn(S); flash = null; busy = false;
-  save(); render(); next();
+  if (r === 'win') { put(NET ? RGAME : KEY, null); show(); await wait(700); if (S === G) showWin(); return; }
+  endTurn(S); flash = null;
+  save(); next(r === 'fail' ? 'slide' : '');
 }
 
-async function next() {
-  if (!S || S.winner >= 0 || S.turn === 0) return;
+async function next(sounds) {
   const G = S;
-  busy = true; render();
+  busy = S.bot[S.turn];
+  show(sounds);
+  if (!busy) return;
   await wait(S.rev.length ? 650 : 900);
   if (S !== G) return;
+  if (!S.bot[S.turn]) return next(); // the friend this computer played for is back
   const m = botMove(S);
-  aim = cardAt(S, m).id; render();
+  aim = cardAt(S, m).id; show();
   await wait(450);
-  if (S !== G) return;
-  step(m);
+  if (S === G) step(m);
 }
 
 function showWin() {
   const w = S.winner;
-  $('#winT').textContent = w === 0 ? 'You win!' : `${name(w)} wins`;
+  $('#winT').textContent = w === me ? 'You win!' : `${name(w)} wins`;
+  $('#again').hidden = !!NET && !NET.host; $('#winP').hidden = !$('#again').hidden;
+  $('#home2').textContent = !NET ? 'Start screen' : NET.host ? 'Close the room' : 'Leave the room';
   $('#winC').innerHTML = S.trios[w].map(v => `<img src="cards/${v}.webp" alt="trio of ${v}s">`).join('');
-  $('#win').showModal();
+  if (!$('#win').open) $('#win').showModal();
 }
 
 $('#table').addEventListener('click', e => {
   const b = e.target.closest('[data-m]');
-  if (!b || busy || !S || S.turn !== 0 || S.winner >= 0) return;
-  step(parse(b.dataset.m));
+  if (!b || busy || !S || S.turn !== me || S.winner >= 0) return;
+  const m = parse(b.dataset.m);
+  if (!NET || NET.host) return step(m);
+  busy = true; aim = cardAt(S, m).id; render();
+  NET.R?.send({t: 'move', f: myId, at: S.at, n: S.n, m: key(m)});
+  watch(4000, () => hello('sync')); // no answer: ask for the table again
 });
 addEventListener('resize', () => { if (S) fit(); });
-home();
+
+// ---- online rooms: the host's phone runs the game and the computer players; friends' phones show the table and send taps
+// shortcut: every phone gets the whole table, hidden cards included; fine among friends, send each phone less if strangers ever play
+const WEB = 'https://spatarn99.github.io/korsam-game/', online = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);
+const myId = get('korsam-id') || Math.random().toString(36).slice(2, 12);
+put('korsam-id', myId);
+const bare = ({mem, ...x}) => x; // what computers remember stays on the host
+const saveRoom = () => { if (NET) put(ROOM, {code: NET.code, host: NET.host, players: NET.players, bots: NET.bots, level: NET.level, seats: NET.seats, at: Date.now()}); };
+const sendLobby = () => NET.R?.send({t: 'lobby', f: myId, players: NET.players, bots: NET.bots, level: NET.level});
+function share(snd = '', deal = false) {
+  if (NET?.host && NET.seats && S) NET.R?.send({t: 'state', f: myId, seats: NET.seats, S: bare(S), hold: hold && bare(hold), flash, aim, busy, snd, deal});
+}
+function watch(ms, f) { const N = NET; clearTimeout(N.wt); N.wt = setTimeout(() => { if (NET === N) f(); }, ms); }
+// host: tell everyone where we are. Friend: ask for the table ('join' also takes the seat back from a computer)
+function hello(t = 'join') {
+  if (NET.host) return NET.seats ? share() : sendLobby();
+  NET.R?.send({t, f: myId, name: clean(pref.name)});
+  watch(6000, () => NET.R?.next()); // nobody answers: the host may be on another relay
+}
+function note(t, p) { $('#noteT').textContent = t; $('#noteP').textContent = p; $('#note').showModal(); }
+
+function form(host, code = '') {
+  if (!online) return note('Play with friends', `Rooms work in the web version. Open ${WEB} in your browser.`);
+  $('#formT').textContent = host ? 'Host a room' : 'Join a room';
+  $('#formGo').textContent = host ? 'Open the room' : 'Join';
+  $('#codeL').hidden = host; $('#code').value = code; $('#nick').value = pref.name || ''; $('#formE').textContent = '';
+  $('#formF').onsubmit = e => {
+    e.preventDefault();
+    const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''), n = clean($('#nick').value);
+    if (!host && c.length !== 5) { $('#formE').textContent = 'The code has 5 letters.'; return; }
+    if (!n) { $('#formE').textContent = 'Type a name your friends will know.'; return; }
+    pref.name = n; savePref();
+    $('#form').close();
+    enter(host ? Array.from(crypto.getRandomValues(new Uint8Array(5)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ'[b % 23]).join('') : c, host);
+  };
+  $('#form').showModal();
+}
+$('#hostb').onclick = () => form(true);
+$('#joinb').onclick = () => form(false);
+$('#formX').onclick = () => $('#form').close();
+
+const filled = () => Math.min(NET.bots, 6 - NET.players.length); // computers that fit beside the people
+function lobby() {
+  const H = NET.host, total = NET.players.length + filled(), up = NET.st === 'online';
+  $('#lcode').textContent = NET.code;
+  $('#ltip').textContent = H ? 'Friends open Kor Sam, tap Join a room and type this code, or open the link you send. Keep the game open on this phone: it runs the table.' : 'The host deals when everyone is in.';
+  $('#who').innerHTML = NET.players.map(p => `<li>${p.name}${p.id === myId ? ' (you)' : ''}</li>`).join('') + `<li>Computer (${NET.level})</li>`.repeat(NET.players.length ? filled() : 0);
+  $('#lst').textContent = !up ? 'Connecting…' : !NET.players.length ? 'Looking for the room. If this takes long, check the code and that the host has the game open.'
+    : total < 3 ? `${total} of 6 seats. The game needs at least 3: add a friend or a computer player.` : `${total} of 6 seats.`;
+  $('#lset').hidden = $('#llink').hidden = $('#ldeal').hidden = !H;
+  $('#ldeal').disabled = !up || total < 3;
+  if (!$('#lobby').open) $('#lobby').showModal();
+}
+const told = () => { saveRoom(); sendLobby(); lobby(); }; // the lobby changed on the host
+$('#lobby').addEventListener('cancel', e => e.preventDefault());
+$('#lleave').onclick = leave;
+$('#llink').onclick = async () => {
+  const url = `${location.origin}${location.pathname}?room=${NET.code}`;
+  try { if (navigator.share) await navigator.share({title: 'Kor Sam', text: `Join my Kor Sam room: ${NET.code}`, url}); else { await navigator.clipboard.writeText(url); $('#lst').textContent = 'Link copied.'; } }
+  catch (e) { if (e.name !== 'AbortError') $('#lst').textContent = url; }
+};
+$('#ldeal').onclick = () => {
+  const n = NET.players.length + filled(), names = [];
+  for (const p of NET.players) { let t = p.name, k = 2; while (names.includes(t)) t = `${p.name.slice(0, 9)} ${k++}`; names.push(t); }
+  NET.seats = Object.fromEntries(NET.players.map((p, i) => [p.id, i])); // the host is always seat 0
+  const g = newGame(n, NET.level, Math.random, names);
+  g.turn = Math.floor(Math.random() * n);
+  $('#lobby').close();
+  begin(g, true);
+};
+function toLobby() { NET.seats = null; home(); told(); }
+
+async function enter(code, host, R) {
+  const N = NET = {code, host, st: 'connecting', players: R?.players || (host ? [{id: myId, name: pref.name}] : []), bots: R?.bots ?? 1, level: R?.level || pref.level, seats: null};
+  home();
+  if (host) {
+    seg($('#segB'), [0, 1, 2, 3, 4, 5].map(v => [v, v]), () => N.bots, v => { N.bots = v; told(); });
+    seg($('#segR'), [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], () => N.level, v => { N.level = v; told(); });
+  }
+  const g = host && R?.seats && get(RGAME);
+  if (g) { N.seats = R.seats; begin(g, false); } else { saveRoom(); lobby(); }
+  try {
+    const {openRoom} = await import('./net.js');
+    const r = await openRoom(code, {
+      msg: m => { if (NET === N) try { N.host ? onFriend(m) : onHost(m); } catch (e) { console.warn('Bad room message', e); } },
+      status: st => { if (NET !== N) return; N.st = st; if (st === 'online') hello(); if (S) render(); else lobby(); },
+    });
+    if (NET === N) N.R = r; else r.close();
+  } catch { if (NET === N) { leave(); note("Can't reach the room", 'This page could not connect. Check the internet connection and try again.'); } }
+}
+function leave() {
+  const N = NET;
+  N.R?.send({t: N.host ? 'bye' : 'leave', f: myId});
+  setTimeout(() => N.R?.close(), 800);
+  clearTimeout(N.wt); NET = null;
+  put(ROOM, null); put(RGAME, null);
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  home();
+}
+function takeOver(p) { S.bot[p] = true; if (S.turn === p && !busy && S.winner < 0) next(); else show(); }
+
+// the host hears a friend
+function onFriend(m) {
+  if (!m || m.f === myId) return;
+  const id = String(m.f).slice(0, 20), p = NET.seats && Object.hasOwn(NET.seats, id) ? NET.seats[id] : -1;
+  if (m.t === 'join' || m.t === 'sync') {
+    let who = NET.players.find(x => x.id === id);
+    if (NET.seats ? p < 0 : !who && NET.players.length > 5) return NET.R.send({t: 'full', f: myId, to: id});
+    if (!who) NET.players.push(who = {id});
+    who.name = clean(m.name) || 'Friend';
+    if (!NET.seats) return told();
+    if (m.t === 'join' && S.bot[p]) { S.bot[p] = false; render(); }
+    share();
+  }
+  if (m.t === 'move' && p >= 0) {
+    const mv = p === S.turn && !busy && S.winner < 0 && m.at === S.at && m.n === S.n && moves(S).find(x => key(x) === m.m);
+    if (mv) step(mv); else share();
+  }
+  if (m.t === 'leave') {
+    NET.players = NET.players.filter(x => x.id !== id);
+    if (!NET.seats) told(); else if (p >= 0) takeOver(p);
+  }
+}
+// a friend hears the host
+function onHost(m) {
+  if (!m || m.f === myId || (m.to && m.to !== myId)) return;
+  if (m.t === 'full') { leave(); return note("Can't join", 'That room is full, or its game has already started.'); }
+  if (m.t === 'bye') { leave(); return note('Room closed', 'The host closed the room.'); }
+  if (m.t === 'lobby' && Array.isArray(m.players)) {
+    if (S) { NET.seats = null; $('#win').close(); $('#menu').close(); home(); }
+    NET.players = m.players.slice(0, 6).map(p => ({id: String(p?.id), name: clean(p?.name) || 'Friend'}));
+    NET.bots = Math.min(5, Math.max(0, m.bots | 0)); NET.level = LEVELS.includes(m.level) ? m.level : 'normal';
+    lobby();
+  } else if (m.t === 'state') {
+    const X = sane(m.S), k = m.seats && Object.hasOwn(m.seats, myId) ? m.seats[myId] : -1;
+    if (!X || !X.hands[k]) return;
+    const fresh = S?.at !== X.at;
+    S = X; me = +k; hold = m.hold ? sane(m.hold) : null; busy = m.busy === true; aim = m.aim | 0;
+    flash = m.flash ? {k: String(m.flash.k), p: m.flash.p | 0, a: m.flash.a | 0, b: m.flash.b | 0, v: m.flash.v | 0} : null;
+    $('#lobby').close(); if (S.winner < 0) $('#win').close();
+    sfx(String(m.snd || ''));
+    if (fresh) lay(m.deal === true); else render();
+    if (S.winner >= 0 && !hold) setTimeout(() => { if (S?.at === X.at && S.winner >= 0) showWin(); }, 700);
+  } else return;
+  saveRoom();
+  watch(30000, () => hello('sync')); // a quiet table may mean a lost link
+}
+
+// ---- start: a room this phone was in (iOS reloads pages left in the background), a join link, or the first screen
+{
+  const q = new URLSearchParams(location.search).get('room')?.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5), R = get(ROOM);
+  if (q) try { history.replaceState(null, '', location.pathname); } catch {}
+  home();
+  if (R && Date.now() - R.at < 3 * 3600e3 && (!q || q === R.code)) enter(R.code, R.host, R);
+  else { put(ROOM, null); put(RGAME, null); if (q) form(false, q); }
+}
 if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
