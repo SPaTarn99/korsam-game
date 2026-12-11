@@ -20,13 +20,13 @@
 /* VOICE  a quiet evening card game at home, seen from your own chair.
    IDEA   a plank table under one warm lamp: your hand held up at the bottom, the others' hands across the table,
           the middle cards in a 3x3 grid. CSS 3D, one tilted table plane; every card is one element that flips and flies.
-   COLOUR warm room dark, honey wood, cream cards with the vermilion back (cards/*.webp, drawn by design/cards.html).
+   COLOUR warm room dark, honey wood, cream cards with the butter back (cards/*.webp, drawn by design/cards.html).
    TYPE   Mali for names and numbers, IBM Plex Sans Thai for text. */
 :root{color-scheme:dark;--paper:#fbf5e6;--ink:#2b2420;--gold:#f2c14e;--red:#d8483a;--dim:#e6d6c2;--room:#1a120c;--panel:#1a120ccc}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden} /* both: the table spills past the edges and would widen the page on a phone */
-body{background:radial-gradient(130% 90% at 50% 35%,#3b2818,var(--room) 70%);color:var(--paper);font:400 15px/1.4 'IBM Plex Sans Thai',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(130% 90% at 50% 35%,#3b2818,var(--room) 70%);color:var(--paper);font:400 15px/1.4 'IBM Plex Sans Thai',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(10px,env(safe-area-inset-left))}
@@ -73,7 +73,8 @@ header h1{margin:0 0 0 4px;font-size:22px}
     radial-gradient(120% 90% at 50% 55%,#0000 55%,#1a0e0699),
     repeating-linear-gradient(90deg,#0000 0 90px,#2a1608b3 90px 92px),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='820'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.11 0.006' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.16 0 0 0 0 0.06 0.9 0 0 0 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
-    linear-gradient(#9c5f2c,#c38449 55%,#b5763d)}
+    linear-gradient(#9c5f2c,#c38449 55%,#b5763d);
+  background-size:auto,auto,auto,100% 100%,auto}
 #tbl::after{content:'';position:absolute;left:0;right:0;top:100%;height:30px;transform-origin:50% 0;transform:rotateX(-90deg);background:linear-gradient(#7a4a22,#3e240f)}
 #cards,#marks{position:absolute;inset:0;transform-style:preserve-3d}
 /* one card: front and back faces; the canonical transform keeps flips and flights smooth */
@@ -218,7 +219,18 @@ const pref = Object.assign({n: 4, level: 'normal', sound: true}, get(PREF));
 if (!LEVELS.includes(pref.level)) pref.level = 'normal'; // 'sharp' from the first version
 snd.on = pref.sound;
 // me: this phone's seat; NET: the online room it is in; hold: the table just before a trio leaves it, shown for a moment
-let S = null, me = 0, NET = null, busy = false, flash = null, aim = -1, hold = null;
+let S = null, me = 0, NET = null, busy = false, flash = null, aim = -1, hold = null, dealing = false;
+// keep the screen on while a game or a room is open: a locked iPhone stops the page, and in a room the whole table waits.
+// iOS lets go of the lock when the page is hidden, so ask again on return and on any tap
+// lock holds the request itself, so a tap and a return to the page at the same moment cannot ask twice and leave one held
+let lock = null, dealt = 0;
+function awake() {
+  if (!(S || NET)) { lock?.then(l => l?.release()).catch(() => {}); lock = null; return; }
+  if (lock || document.visibilityState !== 'visible' || !navigator.wakeLock) return;
+  const p = lock = navigator.wakeLock.request('screen').then(l => { l.onrelease = () => { if (lock === p) lock = null; }; return l; }, () => { if (lock === p) lock = null; });
+}
+document.addEventListener('visibilitychange', awake);
+addEventListener('pointerdown', awake);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const key = m => m.t === 'm' ? `m:${m.i}` : `${m.t}:${m.p}`;
 const parse = s => { const [t, x] = s.split(':'); return t === 'm' ? {t, i: +x} : {t, p: +x}; };
@@ -241,11 +253,14 @@ function home() {
   const saved = get(KEY);
   $('#cont').hidden = !(saved && saved.v === 2 && saved.winner < 0);
   $('#home').hidden = false; $('#table').hidden = true;
+  awake();
 }
 // put the cards on the table; a new deal starts as one pile in the middle and flies to its places
 const DEALT = 36 * 28 + 500;
 function lay(deal) {
   $('#home').hidden = true; $('#table').hidden = false;
+  awake();
+  if (deal) { dealing = true; clearTimeout(dealt); dealt = setTimeout(() => { dealing = false; if (S) status(); }, DEALT); }
   $('#cards').innerHTML = S.vals.map(v => `<div class="c" style="--f:url(cards/${v}.webp)"><i></i><i></i></div>`).join('');
   fit();
   const els = [...$('#cards').children];
@@ -292,8 +307,10 @@ function menu() {
 }
 
 // ---- the table, in table pixels: x across (0-460, play area 35-425), y from the far edge (0) to you (820)
-const CW = 60, CH = 84, CX = 230, L = 35, R = 425, W = R - L;
+const CW = 60, CH = 84, L = 35;
+let W = 390, R = L + W, CX = L + W / 2; // the play area; fit() widens it on short screens
 const SM = 1.15, SO = 1, SME = 1.32, SP = .45;  // card scale: middle, others' hands, your hand, trios
+const BIG = 1.3, MEB = 1.12;                     // how much bigger the cards one may turn over, and turned-up cards, are: others' hands, yours
 const RXO = -62, RXME = -66;                     // hands stand up off the table, leaning back a little
 const YF = 112, G0 = 250, GAP = 14, YS = 528, YM = 792; // far seats, grid top, side seats, your hand
 const SLOT = CW * SM + GAP, ROW = CH * SM + GAP, GH = 3 * ROW - GAP;
@@ -305,14 +322,16 @@ const T = ({x, y, rx = 0, lx = 0, ly = 0, lz = 0, ry = 0, s = 1}) =>
 // the others take the far side, and with 5 or 6 players one sits at each side
 function seats() {
   const n = S.hands.length, k = n - 1, len = DEAL[n][0], f = k <= 3 ? k : k - 2, g = [];
-  const step = (room, s) => Math.max(6, Math.min(14, (room - 12 - CW * s) / Math.max(1, len - 1)));
-  g[0] = {x: CX, y: YM, s: SME, rx: RXME, step: Math.min(44, (W - 60 - CW * SME) / Math.max(1, len - 1))}; // the near edge looks wider, so leave a margin
+  const step = (room, s) => Math.max(6, Math.min(22, (room - 12 - CW * s * BIG) / Math.max(1, len - 1)));
+  g[0] = {x: CX, y: YM, s: SME, rx: RXME}; // the near edge looks wider, so spread() leaves a margin
   const far = k <= 3 ? [...Array(k)].map((_, j) => j + 1) : [...Array(f)].map((_, j) => j + 2);
-  far.forEach((p, j) => { g[p] = {x: L + W * (j + .5) / f, y: YF, s: SO, rx: RXO, step: step(W / f, SO)}; });
+  // a, b: the stretch of table this hand's Low and High tap areas share; the outer ones run on to the table's edge
+  far.forEach((p, j) => { g[p] = {x: L + W * (j + .5) / f, y: YF, s: SO, rx: RXO, step: step(W / f, SO), a: L + W * j / f - (j ? 0 : 35), b: L + W * (j + 1) / f + (j < f - 1 ? 0 : 35)}; });
   if (k >= 4) {
-    const s = .85, st = step((W - 3 * SLOT) / 2, s), w = CW * s + (len - 1) * st;
-    g[1] = {x: L + w / 2 + 2, y: YS, s, rx: RXO, step: st};
-    g[k] = {x: R - w / 2 - 2, y: YS, s, rx: RXO, step: st};
+    const s = .85, st = step((W - 3 * SLOT) / 2, s), w = CW * s * BIG + (len - 1) * st, gx = SLOT + CW * SM / 2 + 4; // gx: half the middle grid
+    // the side hands sit out on the table's rim, clear of the middle cards
+    g[1] = {x: L - 25 + w / 2, y: YS, s, rx: RXO, step: st, a: L - 35, b: Math.max(CX - gx, L - 25 + w + 6)};
+    g[k] = {x: R + 25 - w / 2, y: YS, s, rx: RXO, step: st, a: Math.min(CX + gx, R + 25 - w - 6), b: R + 35};
   }
   return S.hands.map((_, p) => g[(p - me + n) % n]);
 }
@@ -324,12 +343,28 @@ function slot(i) {
 }
 const pileAt = (p, g) => p === me ? {x: CX, y: G0 + GH + 64} : {x: g[p].x, y: g[p].y + 56};
 
+// each card of a hand: its place along the hand (lx), its scale (sc), and the lowest and highest still down (lo, hi).
+// Those two and the cards turned up are bigger. Others' hands stay a tight fan;
+// in your own hand the big cards sit whole, side by side with the rest, so their numbers show.
+function spread(h, p, g) {
+  const {s, step} = g[p], n = h.length, lo = h.findIndex(c => !c.up), hi = h.findLastIndex(c => !c.up);
+  const big = i => i === lo || i === hi || h[i].up, sc = h.map((_, i) => s * (big(i) ? (p === me ? MEB : BIG) : 1));
+  if (p !== me) return {lo, hi, sc, lx: h.map((_, i) => (i - (n - 1) / 2) * step)};
+  const w = sc.map(v => CW * v), room = W - 60;
+  let fixed = w[n - 1] || 0, k = 0;
+  for (let i = 0; i < n - 1; i++) if (big(i)) fixed += w[i]; else k++;
+  const st = Math.max(8, Math.min(44, (room - fixed) / Math.max(1, k))), q = Math.min(1, (room - k * st) / fixed); // q squeezes big cards only when they alone overflow
+  let x = 0;
+  const left = h.map((_, i) => { const v = x; x += big(i) ? w[i] * q : st; return v; }), tot = left[n - 1] + w[n - 1];
+  return {lo, hi, sc, lx: left.map((l, i) => l + w[i] / 2 - tot / 2)};
+}
+
 function layout(X) {
   const g = seats(), P = [];
-  X.hands.forEach((h, p) => h.forEach((c, i) => {
-    const {x, y, s, rx, step} = g[p], lx = (i - (h.length - 1) / 2) * step;
-    P[c.id] = {x, y, rx, s, lx, ly: c.up ? (p !== me ? -20 : -28) : 0, lz: c.up ? 20 + i : i * .8, ry: p !== me && !c.up ? 180 : 0};
-  }));
+  X.hands.forEach((h, p) => {
+    const {lo, hi, sc, lx} = spread(h, p, g), {x, y, rx} = g[p];
+    h.forEach((c, i) => { P[c.id] = {x, y, rx, s: sc[i], lx: lx[i], ly: c.up ? (p !== me ? -14 : -28) : 0, lz: c.up ? 20 + i : i === lo || i === hi ? 10 : i * .8, ry: p !== me && !c.up ? 180 : 0}; });
+  });
   X.mid.forEach((c, i) => { if (c) P[c.id] = {...slot(i), lz: c.up ? 14 : .5, ry: c.up ? 0 : 180, s: SM}; });
   X.trios.forEach((vs, p) => vs.forEach((v, t) => {
     const {x, y} = pileAt(p, g);
@@ -339,8 +374,12 @@ function layout(X) {
   return P;
 }
 
+// scale the table to the screen. A short screen (Safari's bars) leaves room at the sides: the table widens into it,
+// so the seats spread out and their tap areas grow instead of shrinking with the table
 function fit() {
   const v = $('#view'), f = Math.min(v.clientWidth / 390, v.clientHeight / 680);
+  W = Math.min(600, v.clientWidth / f); R = L + W; CX = L + W / 2;
+  $('#stage').style.width = W + 'px'; $('#tbl').style.width = W + 70 + 'px';
   $('#stage').style.transform = `translateX(-50%) scale(${f})`;
 }
 
@@ -355,29 +394,32 @@ function render() {
   });
   const mine = S.turn === me && !busy && S.winner < 0;
   let h = '';
-  // the other players: name plate, a shadow under the hand, Low and High halves on your turn
+  // the other players: name plate, a shadow under the hand, Low and High tap areas on your turn: the hand's half
+  // of its stretch of table each, as tall as the big cards and the name plate, so they are easy to hit on a small phone
   for (let p = 0; p < S.hands.length; p++) {
     if (p === me) continue;
-    const {x, y, s, rx, step} = g[p], hand = X.hands[p], hw = CW * s + Math.max(0, hand.length - 1) * step;
+    const {x, y, s, rx, a, b} = g[p], hand = X.hands[p], {lx, sc} = spread(hand, p, g);
+    const hw = hand.length ? lx[hand.length - 1] - lx[0] + CW * (sc[0] + sc[hand.length - 1]) / 2 : 0, top = CH * s * BIG + 8;
     if (hand.length) h += `<div class="sh" style="left:${-hw / 2 - 10}px;top:-26px;width:${hw + 20}px;height:26px;transform:${T({x, y: y + 8, lz: .2})}"></div>`;
-    h += `<div class="plate ${S.turn === p ? 'now' : ''}" style="transform:${T({x, y, rx, ly: -CH * s - 4})}"><b>${name(p)}${NET && S.bot[p] ? ' · bot' : ''}${hand.length ? '' : ' · no cards'}</b></div>`;
+    h += `<div class="plate ${S.turn === p ? 'now' : ''}" style="transform:${T({x, y, rx, ly: -top, lz: 40})}"><b>${name(p)}${NET && S.bot[p] ? ' · bot' : ''}${hand.length ? '' : ' · no cards'}</b></div>`;
     if (mine && hand.some(c => !c.up)) {
-      const w = hw / 2 + 6, ht = CH * s + 6;
-      for (const [t, lx, label] of [['lo', -w / 2, 'Low'], ['hi', w / 2, 'High']])
-        h += `<button class="hit" data-m="${t}:${p}" aria-label="${name(p)}'s ${t === 'lo' ? 'lowest' : 'highest'} card" style="left:${-w / 2}px;top:${-ht}px;width:${w}px;height:${ht}px;transform:${T({x, y, rx, lx, lz: 30})}"><span>${label}</span></button>`;
+      const ht = top + 30;
+      for (const [t, l, r, label] of [['lo', a, x, 'Low'], ['hi', x, b, 'High']])
+        h += `<button class="hit" data-m="${t}:${p}" aria-label="${name(p)}'s ${t === 'lo' ? 'lowest' : 'highest'} card" style="left:${(l - r) / 2}px;top:${-ht}px;width:${r - l}px;height:${ht + 6}px;transform:${T({x, y, rx, lx: (l + r) / 2 - x, lz: 30})}"><span>${label}</span></button>`;
     }
   }
-  // your hand: the lowest and highest cards still down
+  // your hand: the lowest and highest cards still down, each tap area the whole card and a strip above it for the label
   {
-    const {x, y, rx, step} = g[me], hand = X.hands[me], lo = hand.findIndex(c => !c.up), hi = hand.findLastIndex(c => !c.up);
-    const cw = CW * SME, hw = cw + Math.max(0, hand.length - 1) * step, at = i => (i - (hand.length - 1) / 2) * step;
+    const {x, y, rx} = g[me], hand = X.hands[me], {lo, hi, sc, lx} = spread(hand, me, g), n = hand.length;
+    const hw = n ? lx[n - 1] - lx[0] + CW * (sc[0] + sc[n - 1]) / 2 : CW * SME;
     h += `<div class="sh" style="left:${-hw / 2 - 14}px;top:-30px;width:${hw + 28}px;height:30px;transform:${T({x, y: y + 10, lz: .2})}"></div>`;
     if (mine && lo >= 0) {
-      const ht = CH * SME + 24, one = lo === hi;
-      const box = (a, b, t, label, aria) => `<button class="hit me" data-m="${t}:${me}" aria-label="${aria}" style="left:${-(b - a) / 2}px;top:${-ht}px;width:${b - a}px;height:${ht}px;transform:${T({x, y, rx, lx: (a + b) / 2, lz: 30})}"><span>${label}</span></button>`;
-      if (!one) h += box(at(hi) - cw / 2, at(hi) + cw / 2 + 4, 'hi', 'High', `Your highest card, ${hand[hi].v}`);
-      h += one ? box(at(lo) - cw / 2 - 4, at(lo) + cw / 2 + 4, 'lo', 'Low / High', `Your last card, ${hand[lo].v}`)
-        : box(at(lo) - cw / 2 - 4, at(lo) - cw / 2 + Math.max(step, 42), 'lo', 'Low', `Your lowest card, ${hand[lo].v}`);
+      const box = (i, t, label, aria) => {
+        const w = CW * sc[i] + 8, ht = CH * sc[i] + 30;
+        return `<button class="hit me" data-m="${t}:${me}" aria-label="${aria}" style="left:${-w / 2}px;top:${-ht}px;width:${w}px;height:${ht}px;transform:${T({x, y, rx, lx: lx[i], lz: 12})}"><span>${label}</span></button>`;
+      };
+      if (lo !== hi) h += box(hi, 'hi', 'High', `Your highest card, ${hand[hi].v}`);
+      h += box(lo, 'lo', lo === hi ? 'Low / High' : 'Low', lo === hi ? `Your last card, ${hand[lo].v}` : `Your lowest card, ${hand[lo].v}`);
     }
     $('#myhand').textContent = hand.length ? `Your hand: ${hand.map(c => c.v).join(', ')}` : 'Your hand is empty.';
   }
@@ -393,9 +435,10 @@ function render() {
 
 function status() {
   const el = $('#status'), p = el.querySelector('p'), tray = el.querySelector('.tray');
-  el.className = 'status' + (flash ? ' ' + (flash.k === 'fail' ? 'fail' : 'trio') : S.turn === me && S.winner < 0 ? ' mine' : '');
+  el.className = 'status' + (flash ? ' ' + (flash.k === 'fail' ? 'fail' : 'trio') : S.turn === me && S.winner < 0 && !dealing ? ' mine' : '');
   const you = flash && flash.p === me;
-  if (flash?.k === 'fail') {
+  if (dealing && !flash) { p.textContent = 'Dealing…'; tray.innerHTML = ''; }
+  else if (flash?.k === 'fail') {
     p.textContent = `${you ? 'You' : name(flash.p)} turned over ${flash.a} then ${flash.b}. No match: the cards go back.`;
     tray.innerHTML = S.rev.map((r, i) => `<img src="cards/${r.v}.webp" alt="${r.v}" class="${i === S.rev.length - 1 ? 'bad' : ''}">`).join('');
   } else if (flash) {
@@ -464,7 +507,7 @@ $('#table').addEventListener('click', e => {
   NET.R?.send({t: 'move', f: myId, at: S.at, n: S.n, m: key(m)});
   watch(4000, () => hello('sync')); // no answer: ask for the table again
 });
-addEventListener('resize', () => { if (S) fit(); });
+addEventListener('resize', () => { if (S) { fit(); render(); } });
 
 // ---- online rooms: the host's phone runs the game and the computer players; friends' phones show the table and send taps
 // shortcut: every phone gets the whole table, hidden cards included; fine among friends, send each phone less if strangers ever play
