@@ -39,8 +39,10 @@ h1,h2{font-family:Mali,'IBM Plex Sans Thai',cursive;font-weight:700}
 .icon svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* start screen */
-#home{justify-content:center;align-items:center;text-align:center;gap:18px}
-.hero{position:relative;width:220px;height:150px}
+#home{justify-content:safe center;align-items:center;text-align:center;gap:18px;overflow-y:auto}
+.hero{position:relative;flex:none;width:220px;height:150px}
+/* a short upright screen (iPhone SE): a smaller fan and tighter rows, so the start screen fits without scrolling */
+@media (orientation:portrait) and (max-height:760px){#home{gap:10px}.hero{height:112px;transform:scale(.75);transform-origin:50% 0}#home .sub{margin:-4px 0 0}#home .stack .btn{min-height:46px}}
 .hero img{position:absolute;top:0;width:96px;height:134px;left:62px;filter:drop-shadow(0 8px 12px #0008)}
 .hero img:first-child{transform:translateX(-58px) rotate(-12deg)}
 .hero img:last-child{transform:translateX(58px) rotate(12deg)}
@@ -139,14 +141,15 @@ dialog .btn:disabled{opacity:.4}
 @media (prefers-reduced-motion:reduce){.c{transition-duration:.01s}}
 /* a phone turned sideways: the start screen in two columns; at the table, title and status on the left, the wide table on the right */
 @media (orientation:landscape) and (max-height:540px){
-  #home{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:auto auto 1fr;align-content:center;column-gap:24px;row-gap:8px;max-width:780px;overflow-y:auto}
+  #home{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:auto auto 1fr;align-content:center;column-gap:24px;row-gap:6px;max-width:780px;overflow-y:auto}
+  #home .seg button{min-height:40px;padding:4px 12px}
   #home .hero{grid-row:1;justify-self:center;transform:scale(.62);margin:-30px 0}
-  #home .field{gap:4px}
+  #home .field{gap:2px}
   #home h1{grid-row:2}
   #home .sub{grid-row:3;margin:0;align-self:start}
   #home .field,#home .stack{grid-column:2}
   #home .stack{gap:8px;justify-self:center}
-  #home .stack .btn{min-height:44px;padding:6px 14px}
+  #home .stack .btn{min-height:40px;padding:4px 14px}
   #table.wrap{max-width:none;display:grid;grid-template-columns:minmax(190px,24%) 1fr;grid-template-rows:auto 1fr;column-gap:8px}
   #table .status p{font-size:13px}
   #table header{flex-wrap:wrap}
@@ -166,6 +169,7 @@ dialog .btn:disabled{opacity:.4}
   <p class="sub">Kor Sam · ask for three</p>
   <div class="field"><span>Players (you + computers)</span><div class="seg" id="segN"></div></div>
   <div class="field"><span>Computer players</span><div class="seg" id="segL"></div></div>
+  <div class="field"><span>Spicy win</span><div class="seg" id="segX"></div></div>
   <div class="stack">
     <button class="btn go" id="start">New game</button>
     <button class="btn" id="cont" hidden>Continue</button>
@@ -193,6 +197,7 @@ dialog .btn:disabled{opacity:.4}
     <li>Every card must match the first. A different number ends your turn and all the cards go back where they were, so remember what you saw.</li>
     <li>Three matching cards make a <b>trio</b>: you keep it and your turn ends.</li>
     <li>Win at once with <b>three trios</b>, or with the <b>trio of 7s</b>.</li>
+    <li>With <b>Spicy win</b> on (start screen, or the room's host), two <b>linked trios</b> also win at once: their numbers add up to 7 or are 7 apart, like 3 and 4, or 2 and 9.</li>
     <li>In a room, the host can give each card a time limit (20 seconds at first). When time runs out, a card is turned over for you at random.</li>
   </ol>
   <form method="dialog"><button class="btn go" style="width:100%">Got it</button></form>
@@ -214,6 +219,7 @@ dialog .btn:disabled{opacity:.4}
 
 <dialog id="win">
   <h2 id="winT"></h2>
+  <p id="winH"></p>
   <div class="wintrios" id="winC"></div>
   <p id="winP" hidden>The host can start another game.</p>
   <div class="row"><button class="btn go" id="again">Play again</button><button class="btn" id="home2">Start screen</button></div>
@@ -238,6 +244,7 @@ dialog .btn:disabled{opacity:.4}
     <div class="field"><span>Computer players</span><div class="seg" id="segB"></div></div>
     <div class="field"><span>How they play</span><div class="seg" id="segR"></div></div>
     <div class="field"><span>Time for each card</span><div class="seg" id="segT"></div></div>
+    <div class="field"><span>Spicy win (linked trios)</span><div class="seg" id="segRX"></div></div>
   </div>
   <p id="lst" role="status"></p>
   <div class="row"><button class="btn" id="lleave">Leave</button><button class="btn" id="llink">Send link</button><button class="btn go" id="ldeal">Deal</button></div>
@@ -250,14 +257,14 @@ dialog .btn:disabled{opacity:.4}
 </dialog>
 
 <script type="module">
-import {DEAL, LEVELS, NAMES, newGame, moves, reveal, endTurn, botMove, cardAt, clean, sane} from './game.js';
+import {DEAL, LEVELS, NAMES, newGame, moves, reveal, endTurn, botMove, cardAt, clean, sane, link} from './game.js';
 import {play, snd, chime} from './sound.js';
 
 const KEY = 'korsam-game', PREF = 'korsam-prefs', ROOM = 'korsam-room', RGAME = 'korsam-room-game', $ = s => document.querySelector(s);
 // storage may be missing in a sandboxed frame: the game still plays, it just isn't saved
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-const pref = Object.assign({n: 4, level: 'normal', sound: true, table: 'teak', room: 'warm', place: false, slow: false}, get(PREF));
+const pref = Object.assign({n: 4, level: 'normal', sound: true, spicy: false, table: 'teak', room: 'warm', place: false, slow: false}, get(PREF));
 if (!LEVELS.includes(pref.level)) pref.level = 'normal'; // 'sharp' from the first version
 snd.on = pref.sound;
 // look and pace, this phone only: in a room the host's Speed sets how long the table waits, each phone's how fast cards move
@@ -301,6 +308,8 @@ function seg(el, opts, get, set) {
 }
 seg($('#segN'), [[3, '3'], [4, '4'], [5, '5'], [6, '6']], () => pref.n, v => { pref.n = v; });
 seg($('#segL'), [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], () => pref.level, v => { pref.level = v; });
+const ONOFF = [[false, 'Off'], [true, 'On']];
+seg($('#segX'), ONOFF, () => pref.spicy, v => { pref.spicy = v; });
 seg($('#segC'), TABLES, () => pref.table, v => { pref.table = v; looks(); });
 seg($('#segM'), ROOMS, () => pref.room, v => { pref.room = v; looks(); });
 seg($('#segP'), [[false, 'Lift in the hand'], [true, 'Lay on the table']], () => pref.place, v => { pref.place = v; render(); });
@@ -338,9 +347,9 @@ async function begin(st, deal) {
   if (deal) { sfx('slide'); share('slide', true); await wait(DEALT); }
   if (S === G) next();
 }
-$('#start').onclick = () => begin(newGame(pref.n, pref.level), true);
+$('#start').onclick = () => begin(newGame(pref.n, pref.level, Math.random, ['You'], pref.spicy), true);
 $('#cont').onclick = () => begin(get(KEY), false);
-$('#again').onclick = () => { $('#win').close(); if (NET) return toLobby(); begin(newGame(S.hands.length, S.level), true); };
+$('#again').onclick = () => { $('#win').close(); if (NET) return toLobby(); begin(newGame(S.hands.length, S.level, Math.random, ['You'], !!S.spicy), true); };
 $('#home2').onclick = $('#quit').onclick = () => { $('#win').close(); $('#menu').close(); if (NET) leave(); else home(); };
 const soundLabel = () => { $('#sound').textContent = `Sound: ${snd.on ? 'on' : 'off'}`; };
 $('#sound').onclick = () => { snd.on = pref.sound = !snd.on; savePref(); soundLabel(); };
@@ -513,7 +522,7 @@ function render() {
     h += `<button class="hit" data-m="m:${i}" aria-label="Middle card ${i + 1}" style="left:${-w / 2}px;top:${-ht}px;width:${w}px;height:${ht}px;transform:${T({...slot(i), ly: 4, lz: 30})}"></button>`;
   });
   $('#marks').innerHTML = h;
-  $('#tag').textContent = NET ? `Room ${NET.code}${NET.st === 'online' ? '' : ' · connecting'}` : '';
+  $('#tag').textContent = [NET && `Room ${NET.code}${NET.st === 'online' ? '' : ' · connecting'}`, S.spicy && 'Spicy win'].filter(Boolean).join(' · ');
   status();
 }
 
@@ -526,7 +535,7 @@ function status() {
     p.textContent = `${you ? 'You' : name(flash.p)} turned over ${flash.a} then ${flash.b}. No match: the cards go back.`;
     tray.innerHTML = S.rev.map((r, i) => `<img src="cards/${r.v}.webp" alt="${r.v}" class="${i === S.rev.length - 1 ? 'bad' : ''}">`).join('');
   } else if (flash) {
-    p.textContent = flash.k === 'win' ? `${you ? 'You win' : name(flash.p) + ' wins'} with ${flash.v === 7 ? 'the trio of 7s' : 'three trios'}!` : `${you ? 'You' : name(flash.p)} made a trio of ${flash.v}s!`;
+    p.textContent = flash.k === 'win' ? `${you ? 'You win' : name(flash.p) + ' wins'} with ${how(flash.p)}!` : `${you ? 'You' : name(flash.p)} made a trio of ${flash.v}s!`;
     tray.innerHTML = [flash.v, flash.v, flash.v].map(v => `<img src="cards/${v}.webp" alt="${v}">`).join('');
   } else {
     const r = S.rev, mine = S.turn === me;
@@ -573,11 +582,19 @@ async function next(sounds) {
   if (S === G) step(m);
 }
 
+// how player p won: the 7s, a link (Spicy win) or three trios
+function how(p) {
+  const ts = S.trios[p], L = S.spicy && link(ts);
+  if (ts.includes(7)) return 'the trio of 7s';
+  if (L) return `linked trios: ${L[0] + L[1] === 7 ? `${L[0]} + ${L[1]} = 7` : `${L[1]} − ${L[0]} = 7`}`;
+  return 'three trios';
+}
 function showWin() {
   const w = S.winner;
   $('#winT').textContent = w === me ? 'You win!' : `${name(w)} wins`;
   $('#again').hidden = !!NET && !NET.host; $('#winP').hidden = !$('#again').hidden;
   $('#home2').textContent = !NET ? 'Start screen' : NET.host ? 'Close the room' : 'Leave the room';
+  $('#winH').textContent = `With ${how(w)}.`;
   $('#winC').innerHTML = S.trios[w].map(v => `<img src="cards/${v}.webp" alt="trio of ${v}s">`).join('');
   if (!$('#win').open) $('#win').showModal();
 }
@@ -599,8 +616,8 @@ const WEB = 'https://spatarn99.github.io/korsam-game/', online = /(^|\.)github\.
 const myId = get('korsam-id') || Math.random().toString(36).slice(2, 12);
 put('korsam-id', myId);
 const bare = ({mem, ...x}) => x; // what computers remember stays on the host
-const saveRoom = () => { if (NET) put(ROOM, {code: NET.code, host: NET.host, players: NET.players, bots: NET.bots, level: NET.level, tsec: NET.tsec, seats: NET.seats, at: Date.now()}); };
-const sendLobby = () => NET.R?.send({t: 'lobby', f: myId, players: NET.players, bots: NET.bots, level: NET.level});
+const saveRoom = () => { if (NET) put(ROOM, {code: NET.code, host: NET.host, players: NET.players, bots: NET.bots, level: NET.level, tsec: NET.tsec, spicy: NET.spicy, seats: NET.seats, at: Date.now()}); };
+const sendLobby = () => NET.R?.send({t: 'lobby', f: myId, players: NET.players, bots: NET.bots, level: NET.level, spicy: NET.spicy});
 function share(snd = '', deal = false) {
   if (NET?.host && NET.seats && S) NET.R?.send({t: 'state', f: myId, seats: NET.seats, S: bare(S), hold: hold && bare(hold), flash, aim, busy, snd, deal});
 }
@@ -637,7 +654,7 @@ const filled = () => Math.min(NET.bots, 6 - NET.players.length); // computers th
 function lobby() {
   const H = NET.host, total = NET.players.length + filled(), up = NET.st === 'online';
   $('#lcode').textContent = NET.code;
-  $('#ltip').textContent = H ? 'Friends open Kor Sam, tap Join a room and type this code, or open the link you send. Keep the game open on this phone: it runs the table.' : 'The host deals when everyone is in.';
+  $('#ltip').textContent = H ? 'Friends open Kor Sam, tap Join a room and type this code, or open the link you send. Keep the game open on this phone: it runs the table.' : `The host deals when everyone is in.${NET.spicy ? ' Spicy win is on: linked trios win too.' : ''}`;
   $('#who').innerHTML = NET.players.map(p => `<li>${p.name}${p.id === myId ? ' (you)' : ''}</li>`).join('') + `<li>Computer (${NET.level})</li>`.repeat(NET.players.length ? filled() : 0);
   $('#lst').textContent = !up ? 'Connecting…' : !NET.players.length ? 'Looking for the room. If this takes long, check the code and that the host has the game open.'
     : total < 3 ? `${total} of 6 seats. The game needs at least 3: add a friend or a computer player.` : `${total} of 6 seats.`;
@@ -657,7 +674,7 @@ $('#ldeal').onclick = () => {
   const n = NET.players.length + filled(), names = [];
   for (const p of NET.players) { let t = p.name, k = 2; while (names.includes(t)) t = `${p.name.slice(0, 9)} ${k++}`; names.push(t); }
   NET.seats = Object.fromEntries(NET.players.map((p, i) => [p.id, i])); // the host is always seat 0
-  const g = newGame(n, NET.level, Math.random, names);
+  const g = newGame(n, NET.level, Math.random, names, NET.spicy);
   g.turn = Math.floor(Math.random() * n); g.tl = NET.tsec;
   $('#lobby').close();
   begin(g, true);
@@ -665,12 +682,13 @@ $('#ldeal').onclick = () => {
 function toLobby() { NET.seats = null; home(); told(); }
 
 async function enter(code, host, R) {
-  const N = NET = {code, host, st: 'connecting', players: R?.players || (host ? [{id: myId, name: pref.name}] : []), bots: R?.bots ?? 1, level: R?.level || pref.level, tsec: R?.tsec ?? 20, seats: null};
+  const N = NET = {code, host, st: 'connecting', players: R?.players || (host ? [{id: myId, name: pref.name}] : []), bots: R?.bots ?? 1, level: R?.level || pref.level, tsec: R?.tsec ?? 20, spicy: R?.spicy ?? pref.spicy, seats: null};
   home();
   if (host) {
     seg($('#segB'), [0, 1, 2, 3, 4, 5].map(v => [v, v]), () => N.bots, v => { N.bots = v; told(); });
     seg($('#segR'), [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], () => N.level, v => { N.level = v; told(); });
     seg($('#segT'), [[0, 'Off'], [15, '15 s'], [20, '20 s'], [30, '30 s'], [60, '60 s']], () => N.tsec, v => { N.tsec = v; told(); });
+    seg($('#segRX'), ONOFF, () => N.spicy, v => { N.spicy = v; told(); });
   }
   const g = host && R?.seats && get(RGAME);
   if (g) { N.seats = R.seats; begin(g, false); } else { saveRoom(); lobby(); }
@@ -741,7 +759,7 @@ function onHost(m) {
   if (m.t === 'lobby' && Array.isArray(m.players)) {
     if (S) { NET.seats = null; $('#win').close(); $('#menu').close(); home(); }
     NET.players = m.players.slice(0, 6).map(p => ({id: String(p?.id), name: clean(p?.name) || 'Friend'}));
-    NET.bots = Math.min(5, Math.max(0, m.bots | 0)); NET.level = LEVELS.includes(m.level) ? m.level : 'normal';
+    NET.bots = Math.min(5, Math.max(0, m.bots | 0)); NET.level = LEVELS.includes(m.level) ? m.level : 'normal'; NET.spicy = m.spicy === true;
     lobby();
   } else if (m.t === 'state') {
     const X = sane(m.S), k = m.seats && Object.hasOwn(m.seats, myId) ? m.seats[myId] : -1;

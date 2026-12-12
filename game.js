@@ -1,7 +1,7 @@
 // Kor Sam (ขอสาม) rules and computer players. 36 cards: 1-12, three of each.
 // A turn reveals cards one at a time: any player's lowest or highest card (your own too) or a face-down middle card.
 // Every card must match the first. A mismatch ends the turn and everything goes back; three matching cards are a trio.
-// Win at once with three trios, or with the trio of 7s.
+// Win at once with three trios, or with the trio of 7s; with the Spicy win on, also with two linked trios (link below).
 export const DEAL = {3: [9, 9], 4: [7, 8], 5: [6, 6], 6: [5, 6]}; // players: [cards each, cards in the middle]
 export const NAMES = ['Nam', 'Ton', 'Fah', 'Beam', 'Pang', 'Mint']; // computer players
 export const LEVELS = ['easy', 'normal', 'hard'];
@@ -9,16 +9,19 @@ export const MEMORY = {easy: 0.4, normal: 0.8, hard: 1}; // chance a computer pl
 // how roughly it guesses a card it has not seen from where it sits in a sorted hand: 0 works it out exactly, 1 only counts
 // the numbers still out. Normal leans on memory more than sums, like a person (the user found it too sharp, 2026-12-12)
 export const BLUR = {easy: 0.7, normal: 0.8, hard: 0};
+// Spicy win (a setting, off by default): two trios whose numbers add up to 7 or are 7 apart, like 3 and 4 or 2 and 9
+export const linked = (a, b) => a + b === 7 || Math.abs(a - b) === 7;
+export const link = ts => { for (const a of ts) for (const b of ts) if (a < b && linked(a, b)) return [a, b]; return null; };
 
 // people: names of the real players, in the first seats; computers take the rest
-export function newGame(players, level = 'normal', rnd = Math.random, people = ['You']) {
+export function newGame(players, level = 'normal', rnd = Math.random, people = ['You'], spicy = false) {
   const deck = [];
   for (let v = 1; v <= 12; v++) deck.push(v, v, v);
   for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
   const cards = deck.map((v, id) => ({id, v, up: false}));
   const [h, m] = DEAL[players];
   return {
-    v: 2, at: Date.now(), n: 0, level, turn: 0, rev: [], winner: -1, // at: which deal; n: cards turned over so far
+    v: 2, at: Date.now(), n: 0, level, turn: 0, rev: [], winner: -1, ...spicy && {spicy: true}, // at: which deal; n: cards turned over so far
     names: [...people, ...NAMES.filter(x => !people.includes(x))].slice(0, players),
     bot: Array.from({length: players}, (_, p) => p >= people.length),
     vals: deck.slice(), // card id -> number, so the table can draw collected trios with the same cards
@@ -54,7 +57,7 @@ export function reveal(S, m, rnd = Math.random) {
   S.hands = S.hands.map(h => h.filter(x => !x.up));
   S.mid = S.mid.map(x => x && x.up ? null : x);
   S.rev = [];
-  if (c.v === 7 || S.trios[S.turn].length >= 3) { S.winner = S.turn; return 'win'; }
+  if (c.v === 7 || S.trios[S.turn].length >= 3 || S.spicy && link(S.trios[S.turn])) { S.winner = S.turn; return 'win'; }
   return 'trio';
 }
 
@@ -130,7 +133,10 @@ const WHIM = {easy: 0.25, normal: 0.04, hard: 0.005};
 function smartMove(S, rnd, level) {
   const hard = level === 'hard';
   const me = S.turn, B = BLUR[level], V = view(S, me, null, B), all = moves(S);
-  const prize = t => t === 7 || S.trios[me].length === 2 ? 3 : 1; // a trio that wins is worth more
+  // a trio that wins is worth more; with the Spicy win, Normal and Hard also take a trio that would complete a rival's link
+  const wins = (p, t) => t === 7 || S.trios[p].length === 2 || S.spicy && S.trios[p].some(a => linked(a, t));
+  const deny = t => level !== 'easy' && S.spicy && S.trios.some((ts, p) => p !== me && ts.some(a => linked(a, t)));
+  const prize = t => wins(me, t) ? 3 : deny(t) ? 1.6 : 1;
   const target = S.rev.length ? S.rev[0].v : 0, have = S.rev.length;
   let best = null, bs = -1;
   for (const m of all) {
@@ -163,6 +169,7 @@ export function sane(x) {
       hands: x.hands.map(h => h.map(card)), mid: x.mid.map(c => c && card(c)),
       trios: x.trios.map(t => t.map(v => int(v, 1, 12))), rev: x.rev.map(r => ({v: int(r.v, 1, 12)})),
       names: x.names.map(clean), bot: x.bot.map(b => b === true), ...x.tl && {tl: int(x.tl, 1, 120)}, // tl: room turn timer, seconds a card
+      ...x.spicy === true && {spicy: true},
     };
   } catch { return null; }
 }
