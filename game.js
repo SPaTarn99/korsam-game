@@ -5,7 +5,10 @@
 export const DEAL = {3: [9, 9], 4: [7, 8], 5: [6, 6], 6: [5, 6]}; // players: [cards each, cards in the middle]
 export const NAMES = ['Nam', 'Ton', 'Fah', 'Beam', 'Pang', 'Mint']; // computer players
 export const LEVELS = ['easy', 'normal', 'hard'];
-export const MEMORY = {easy: 0.4, normal: 0.75, hard: 1}; // chance a computer player remembers a card it saw
+export const MEMORY = {easy: 0.4, normal: 0.8, hard: 1}; // chance a computer player remembers a card it saw
+// how roughly it guesses a card it has not seen from where it sits in a sorted hand: 0 works it out exactly, 1 only counts
+// the numbers still out. Normal leans on memory more than sums, like a person (the user found it too sharp, 2026-12-12)
+export const BLUR = {easy: 0.7, normal: 0.8, hard: 0};
 
 // people: names of the real players, in the first seats; computers take the rest
 export function newGame(players, level = 'normal', rnd = Math.random, people = ['You']) {
@@ -68,8 +71,8 @@ export function botMove(S, rnd = Math.random) {
   return smartMove(S, rnd, S.levels?.[S.turn] || S.level);
 }
 
-// What player `me` knows, optionally pretending card A.id is face up with number A.v (to look one card ahead).
-function view(S, me, A = null) {
+// What player `me` knows, optionally pretending card A.id is face up with number A.v (to look one card ahead). b: BLUR
+function view(S, me, A = null, b = 0) {
   const mine = new Set(S.hands[me].map(c => c.id)), mem = new Set(S.mem[me]);
   const up = c => c.up || c.id === A?.id;
   const val = c => c.id === A?.id ? A.v : c.up || mine.has(c.id) || mem.has(c.id) ? c.v : 0; // 0: unknown
@@ -82,7 +85,9 @@ function view(S, me, A = null) {
   // chance that card i of a sorted hand, the first one still down from end `d`, is t
   const at = (h, i, d, t) => {
     const v0 = val(h[i]);
-    if (v0) return +(v0 === t);
+    return v0 ? +(v0 === t) : (1 - b) * guess(h, i, d, t) + b * (U ? unseen[t] / U : 0);
+  };
+  const guess = (h, i, d, t) => {
     const st = d === 'lo' ? 1 : -1;
     let lo = 1, hi = 12, r = 0;
     for (let j = i; j >= 0 && j < h.length; j += st) { const v = val(h[j]); if (v) { if (d === 'lo') hi = v; else lo = v; break; } r++; }
@@ -124,7 +129,7 @@ function view(S, me, A = null) {
 const WHIM = {easy: 0.25, normal: 0.04, hard: 0.005};
 function smartMove(S, rnd, level) {
   const hard = level === 'hard';
-  const me = S.turn, V = view(S, me), all = moves(S);
+  const me = S.turn, B = BLUR[level], V = view(S, me, null, B), all = moves(S);
   const prize = t => t === 7 || S.trios[me].length === 2 ? 3 : 1; // a trio that wins is worth more
   const target = S.rev.length ? S.rev[0].v : 0, have = S.rev.length;
   let best = null, bs = -1;
@@ -133,7 +138,7 @@ function smartMove(S, rnd, level) {
     let ev = 0;
     for (const t of target ? [target] : v0 ? [v0] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
       const p = V.prob(m, t);
-      if (p) ev += p * prize(t) * view(S, me, {id: c.id, v: t}).plan(t, have + 1);
+      if (p) ev += p * prize(t) * view(S, me, {id: c.id, v: t}, B).plan(t, have + 1);
     }
     if (v0 && ev < prize(v0)) ev -= hard ? 0.01 : 0; // a known card can wait unless it finishes the trio
     ev += rnd() * WHIM[level];
@@ -157,7 +162,7 @@ export function sane(x) {
       v: 2, at: int(x.at, 0, 1e15), n: int(x.n, 0, 1e6), turn: int(x.turn, 0, n - 1), winner: int(x.winner, -1, n - 1), vals,
       hands: x.hands.map(h => h.map(card)), mid: x.mid.map(c => c && card(c)),
       trios: x.trios.map(t => t.map(v => int(v, 1, 12))), rev: x.rev.map(r => ({v: int(r.v, 1, 12)})),
-      names: x.names.map(clean), bot: x.bot.map(b => b === true),
+      names: x.names.map(clean), bot: x.bot.map(b => b === true), ...x.tl && {tl: int(x.tl, 1, 120)}, // tl: room turn timer, seconds a card
     };
   } catch { return null; }
 }

@@ -15,6 +15,18 @@ function unlock() {
 }
 ['pointerdown', 'touchend', 'keydown'].forEach(t => addEventListener(t, unlock));
 
+// your turn in a room: two soft notes, made here rather than from a file
+function tone(f, t, d) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+}
+export function chime() {
+  if (!snd.on || !ac) return;
+  const t = ac.currentTime; tone(784, t, .35); tone(1047, t + .14, .5);
+}
+
 export function play(k, v = 1) {
   if (!snd.on || !ac || !buf[k]) return;
   const s = ac.createBufferSource(), g = ac.createGain();

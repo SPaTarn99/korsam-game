@@ -26,7 +26,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden} /* both: the table spills past the edges and would widen the page on a phone */
-body{background:radial-gradient(130% 90% at 50% 35%,#3b2818,var(--room) 70%);color:var(--paper);font:400 15px/1.4 'IBM Plex Sans Thai',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{background:radial-gradient(130% 90% at 50% 35%,var(--lamp,#3b2818),var(--room) 70%);color:var(--paper);font:400 15px/1.4 'IBM Plex Sans Thai',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(10px,env(safe-area-inset-left))}
@@ -62,6 +62,8 @@ header h1{margin:0 0 0 4px;font-size:22px}
 .status.fail{background:#6e2530e6}
 .status.trio{background:#7a5a12e6}
 .tray{display:flex;gap:4px}
+.clk{flex:none;min-width:40px;height:30px;padding:0 8px;border-radius:99px;display:inline-grid;place-items:center;font-weight:700;font-size:17px;background:#ffffff1f}
+.clk.low{background:#c2453a;color:#fff}
 .tray img{width:30px;height:42px;border-radius:4px}
 .tray img.bad{outline:2px solid #f08fb0;outline-offset:1px}
 #view{position:relative;flex:1;margin:0 -10px}
@@ -71,14 +73,25 @@ header h1{margin:0 0 0 4px;font-size:22px}
   background:
     radial-gradient(58% 42% at 50% 50%,#ffe9bf3a,#0000 72%),
     radial-gradient(120% 90% at 50% 55%,#0000 55%,#1a0e0699),
-    repeating-linear-gradient(90deg,#0000 0 90px,#2a1608b3 90px 92px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='820'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.11 0.006' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.16 0 0 0 0 0.06 0.9 0 0 0 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
-    linear-gradient(#9c5f2c,#c38449 55%,#b5763d);
+    repeating-linear-gradient(90deg,#0000 0 90px,var(--pl,#2a1608b3) 90px 92px),
+    var(--grain,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='820'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.11 0.006' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.16 0 0 0 0 0.06 0.9 0 0 0 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")),
+    var(--top,linear-gradient(#9c5f2c,#c38449 55%,#b5763d));
   background-size:auto,auto,auto,100% 100%,auto}
-#tbl::after{content:'';position:absolute;left:0;right:0;top:100%;height:30px;transform-origin:50% 0;transform:rotateX(-90deg);background:linear-gradient(#7a4a22,#3e240f)}
+#tbl::after{content:'';position:absolute;left:0;right:0;top:100%;height:30px;transform-origin:50% 0;transform:rotateX(-90deg);background:linear-gradient(var(--e1,#7a4a22),var(--e2,#3e240f))}
+/* other tables (Menu › Table): woods keep the planks, cloths get a fine weave and a wooden rim */
+/* rooms behind the table (Menu › Room), like Womp's: warm (as before), night blue, teal night */
+.r-night{--lamp:#2f2f66;--room:#0e0e26;--panel:#0e0e26cc}
+.r-teal{--lamp:#34444a;--room:#111618;--panel:#111618cc}
+.t-walnut{--top:linear-gradient(#4f2f1b,#70442a 55%,#603822);--pl:#1a0c05c0;--e1:#43281a;--e2:#1e1008}
+.t-maple{--top:linear-gradient(#cfa877,#e6c899 55%,#dbb987);--pl:#7a5a3466;--e1:#b08a5c;--e2:#715434}
+.t-jade,.t-indigo,.t-red{--pl:#0000;--e1:#5a3520;--e2:#2a170b;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='820'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 -0.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
+.t-jade{--top:linear-gradient(#1d6a4c,#27805d 55%,#217352)}
+.t-indigo{--top:linear-gradient(#25336a,#33468a 55%,#2b3c7a)}
+.t-red{--top:linear-gradient(#7d2424,#9a3030 55%,#8a2a2a)}
 #cards,#marks{position:absolute;inset:0;transform-style:preserve-3d}
 /* one card: front and back faces; the canonical transform keeps flips and flights smooth */
-.c{position:absolute;left:-30px;top:-84px;width:60px;height:84px;transform-style:preserve-3d;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,.75,.3,1);pointer-events:none}
+.c{position:absolute;left:-30px;top:-84px;width:60px;height:84px;transform-style:preserve-3d;transform-origin:50% 100%;transition:transform var(--dur,.5s) cubic-bezier(.3,.75,.3,1);pointer-events:none}
 .c i{position:absolute;inset:0;border-radius:4.5px;background:var(--f) center/100% 100%;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 1px 1px #0006,0 4px 8px #0003}
 .c i+i{background-image:url(cards/back.webp);transform:rotateY(180deg)}
 .c.shown i{outline:3px solid var(--gold);outline-offset:-1px}
@@ -118,9 +131,32 @@ dialog .seg{gap:4px}
 dialog .seg button{flex:1;min-width:40px;padding:6px 0;background:#2b242014}
 dialog .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 dialog .btn:disabled{opacity:.4}
+#menu .field{margin:0}
+#segC{flex-wrap:wrap}
+#segC button{flex:1 0 30%}
 .wintrios{display:flex;gap:6px;justify-content:center;margin:6px 0 16px}
 .wintrios img{width:64px;height:90px}
 @media (prefers-reduced-motion:reduce){.c{transition-duration:.01s}}
+/* a phone turned sideways: the start screen in two columns; at the table, title and status on the left, the wide table on the right */
+@media (orientation:landscape) and (max-height:540px){
+  #home{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:auto auto 1fr;align-content:center;column-gap:24px;row-gap:8px;max-width:780px;overflow-y:auto}
+  #home .hero{grid-row:1;justify-self:center;transform:scale(.62);margin:-30px 0}
+  #home .field{gap:4px}
+  #home h1{grid-row:2}
+  #home .sub{grid-row:3;margin:0;align-self:start}
+  #home .field,#home .stack{grid-column:2}
+  #home .stack{gap:8px;justify-self:center}
+  #home .stack .btn{min-height:44px;padding:6px 14px}
+  #table.wrap{max-width:none;display:grid;grid-template-columns:minmax(190px,24%) 1fr;grid-template-rows:auto 1fr;column-gap:8px}
+  #table .status p{font-size:13px}
+  #table header{flex-wrap:wrap}
+  #table header h1{margin-right:auto}
+  #tag{order:3;flex-basis:100%;margin:0 0 0 4px}
+  #tag:empty{display:none}
+  #table .status{align-self:start;flex-wrap:wrap}
+  #table .tray{width:100%}
+  #view{grid-column:2;grid-row:1/3;margin:0}
+}
 </style>
 </head>
 <body>
@@ -144,7 +180,7 @@ dialog .btn:disabled{opacity:.4}
     <button class="icon" data-open="rules" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg></button>
     <button class="icon" data-open="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </header>
-  <div class="status" id="status" aria-live="polite"><p></p><div class="tray"></div></div>
+  <div class="status" id="status" aria-live="polite"><span class="clk" id="clk" role="timer" hidden></span><p></p><div class="tray"></div></div>
   <p class="sr" id="myhand"></p>
   <div id="view"><div id="stage"><div id="tbl"><div id="cards"></div><div id="marks"></div></div></div></div>
 </main>
@@ -157,6 +193,7 @@ dialog .btn:disabled{opacity:.4}
     <li>Every card must match the first. A different number ends your turn and all the cards go back where they were, so remember what you saw.</li>
     <li>Three matching cards make a <b>trio</b>: you keep it and your turn ends.</li>
     <li>Win at once with <b>three trios</b>, or with the <b>trio of 7s</b>.</li>
+    <li>In a room, the host can give each card a time limit (20 seconds at first). When time runs out, a card is turned over for you at random.</li>
   </ol>
   <form method="dialog"><button class="btn go" style="width:100%">Got it</button></form>
 </dialog>
@@ -164,6 +201,10 @@ dialog .btn:disabled{opacity:.4}
 <dialog id="menu">
   <h2>Menu</h2>
   <div class="stack" style="width:100%">
+    <div class="field"><span>Table</span><div class="seg" id="segC"></div></div>
+    <div class="field"><span>Room</span><div class="seg" id="segM"></div></div>
+    <div class="field"><span>Cards turned over from a hand</span><div class="seg" id="segP"></div></div>
+    <div class="field"><span>Speed</span><div class="seg" id="segS"></div></div>
     <button class="btn" id="sound"></button>
     <button class="btn" id="seat" hidden></button>
     <button class="btn" id="quit"></button>
@@ -196,6 +237,7 @@ dialog .btn:disabled{opacity:.4}
   <div id="lset">
     <div class="field"><span>Computer players</span><div class="seg" id="segB"></div></div>
     <div class="field"><span>How they play</span><div class="seg" id="segR"></div></div>
+    <div class="field"><span>Time for each card</span><div class="seg" id="segT"></div></div>
   </div>
   <p id="lst" role="status"></p>
   <div class="row"><button class="btn" id="lleave">Leave</button><button class="btn" id="llink">Send link</button><button class="btn go" id="ldeal">Deal</button></div>
@@ -209,15 +251,25 @@ dialog .btn:disabled{opacity:.4}
 
 <script type="module">
 import {DEAL, LEVELS, NAMES, newGame, moves, reveal, endTurn, botMove, cardAt, clean, sane} from './game.js';
-import {play, snd} from './sound.js';
+import {play, snd, chime} from './sound.js';
 
 const KEY = 'korsam-game', PREF = 'korsam-prefs', ROOM = 'korsam-room', RGAME = 'korsam-room-game', $ = s => document.querySelector(s);
 // storage may be missing in a sandboxed frame: the game still plays, it just isn't saved
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-const pref = Object.assign({n: 4, level: 'normal', sound: true}, get(PREF));
+const pref = Object.assign({n: 4, level: 'normal', sound: true, table: 'teak', room: 'warm', place: false, slow: false}, get(PREF));
 if (!LEVELS.includes(pref.level)) pref.level = 'normal'; // 'sharp' from the first version
 snd.on = pref.sound;
+// look and pace, this phone only: in a room the host's Speed sets how long the table waits, each phone's how fast cards move
+const TABLES = [['teak', 'Teak'], ['walnut', 'Walnut'], ['maple', 'Maple'], ['jade', 'Jade'], ['indigo', 'Indigo'], ['red', 'Red']];
+const ROOMS = [['warm', 'Warm'], ['night', 'Night'], ['teal', 'Teal night']], RC = {warm: '#1a120c', night: '#0e0e26', teal: '#111618'};
+const looks = () => {
+  if (!RC[pref.room]) pref.room = 'warm';
+  document.body.className = `t-${pref.table} r-${pref.room}`;
+  document.querySelector('meta[name=theme-color]').content = RC[pref.room];
+  document.documentElement.style.setProperty('--dur', pref.slow ? '.6s' : '.5s');
+};
+looks();
 // me: this phone's seat; NET: the online room it is in; hold: the table just before a trio leaves it, shown for a moment
 let S = null, me = 0, NET = null, busy = false, flash = null, aim = -1, hold = null, dealing = false;
 // keep the screen on while a game or a room is open: a locked iPhone stops the page, and in a room the whole table waits.
@@ -232,6 +284,7 @@ function awake() {
 document.addEventListener('visibilitychange', awake);
 addEventListener('pointerdown', awake);
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const pace = ms => wait(pref.slow ? ms * 1.2 : ms); // Speed › Slower: 20% more time to see each card
 const key = m => m.t === 'm' ? `m:${m.i}` : `${m.t}:${m.p}`;
 const parse = s => { const [t, x] = s.split(':'); return t === 'm' ? {t, i: +x} : {t, p: +x}; };
 const name = p => p === me ? 'You' : S.names[p];
@@ -248,6 +301,10 @@ function seg(el, opts, get, set) {
 }
 seg($('#segN'), [[3, '3'], [4, '4'], [5, '5'], [6, '6']], () => pref.n, v => { pref.n = v; });
 seg($('#segL'), [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], () => pref.level, v => { pref.level = v; });
+seg($('#segC'), TABLES, () => pref.table, v => { pref.table = v; looks(); });
+seg($('#segM'), ROOMS, () => pref.room, v => { pref.room = v; looks(); });
+seg($('#segP'), [[false, 'Lift in the hand'], [true, 'Lay on the table']], () => pref.place, v => { pref.place = v; render(); });
+seg($('#segS'), [[false, 'Normal'], [true, 'Slower']], () => pref.slow, v => { pref.slow = v; looks(); });
 function home() {
   S = null; me = 0;
   const saved = get(KEY);
@@ -265,7 +322,7 @@ function lay(deal) {
   fit();
   const els = [...$('#cards').children];
   $('#cards').classList.add('snap');
-  if (deal) els.forEach((el, id) => { el.style.transform = T({x: CX, y: G0 + 160, lz: id * .4, ry: 180, s: SM}); }); else render();
+  if (deal) els.forEach((el, id) => { el.style.transform = T({x: CX, y: G0 + GH() / 2, lz: id * .4, ry: 180, s: SM}); }); else render();
   els[0].offsetWidth;
   $('#cards').classList.remove('snap');
   if (!deal) return;
@@ -309,39 +366,44 @@ function menu() {
 // ---- the table, in table pixels: x across (0-460, play area 35-425), y from the far edge (0) to you (820)
 const CW = 60, CH = 84, L = 35;
 let W = 390, R = L + W, CX = L + W / 2; // the play area; fit() widens it on short screens
-const SM = 1.15, SO = 1, SME = 1.32, SP = .45;  // card scale: middle, others' hands, your hand, trios
+const SM = 1.15, SP = .45;                      // card scale: middle, trios
 const BIG = 1.3, MEB = 1.12;                     // how much bigger the cards one may turn over, and turned-up cards, are: others' hands, yours
 const RXO = -62, RXME = -66;                     // hands stand up off the table, leaning back a little
-const YF = 112, G0 = 250, GAP = 14, YS = 528, YM = 792; // far seats, grid top, side seats, your hand
-const SLOT = CW * SM + GAP, ROW = CH * SM + GAP, GH = 3 * ROW - GAP;
+const SO = 1, SME = 1.32, GAP = 14;               // card scale: others' hands, yours
+const SLOT = CW * SM + GAP, ROW = CH * SM + GAP;
+// the table's shape, set by fit(): tall for a phone held upright, wide for one turned sideways (LAND).
+// Far seats, middle grid top, side seats and your hand sit at depths YF, G0, YS, YM; the middle has GR rows at most
+let LAND = false, YF = 112, G0 = 250, YS = 528, YM = 792, GR = 3, YMF = 640;
+const gridCols = () => LAND ? Math.ceil(S.mid.length / GR) : 3, GH = () => GR * ROW - GAP;
 // one transform shape for every card, so moving between places animates cleanly
 const T = ({x, y, rx = 0, lx = 0, ly = 0, lz = 0, ry = 0, s = 1}) =>
   `translate3d(${x}px,${y}px,0) rotateX(${rx}deg) translate3d(${lx}px,${ly}px,${lz}px) rotateY(${ry}deg) scale(${s})`;
 
 // where each player sits, seen from this phone: you at the near edge, the next player on your left, and so on round;
-// the others take the far side, and with 5 or 6 players one sits at each side
+// the others take the far side, and with 4 to 6 players one sits at each side (with 4: one on each side, the user's ask)
 function seats() {
-  const n = S.hands.length, k = n - 1, len = DEAL[n][0], f = k <= 3 ? k : k - 2, g = [];
+  const n = S.hands.length, k = n - 1, len = DEAL[n][0], side = k >= 3, f = side ? k - 2 : k, g = [];
   const step = (room, s) => Math.max(6, Math.min(22, (room - 12 - CW * s * BIG) / Math.max(1, len - 1)));
   g[0] = {x: CX, y: YM, s: SME, rx: RXME}; // the near edge looks wider, so spread() leaves a margin
-  const far = k <= 3 ? [...Array(k)].map((_, j) => j + 1) : [...Array(f)].map((_, j) => j + 2);
+  const far = [...Array(f)].map((_, j) => j + (side ? 2 : 1));
   // a, b: the stretch of table this hand's Low and High tap areas share; the outer ones run on to the table's edge
   far.forEach((p, j) => { g[p] = {x: L + W * (j + .5) / f, y: YF, s: SO, rx: RXO, step: step(W / f, SO), a: L + W * j / f - (j ? 0 : 35), b: L + W * (j + 1) / f + (j < f - 1 ? 0 : 35)}; });
-  if (k >= 4) {
-    const s = .85, st = step((W - 3 * SLOT) / 2, s), w = CW * s * BIG + (len - 1) * st, gx = SLOT + CW * SM / 2 + 4; // gx: half the middle grid
+  if (side) {
+    const gc = gridCols(), s = .85, st = step((W - gc * SLOT) / 2, s), w = CW * s * BIG + (len - 1) * st, gx = (gc - 1) / 2 * SLOT + CW * SM / 2 + 4; // gx: half the middle grid
     // the side hands sit out on the table's rim, clear of the middle cards
     g[1] = {x: L - 25 + w / 2, y: YS, s, rx: RXO, step: st, a: L - 35, b: Math.max(CX - gx, L - 25 + w + 6)};
     g[k] = {x: R + 25 - w / 2, y: YS, s, rx: RXO, step: st, a: Math.min(CX + gx, R + 25 - w - 6), b: R + 35};
   }
   return S.hands.map((_, p) => g[(p - me + n) % n]);
 }
-// middle slot i: a 3x3 grid, fewer rows centred, a short last row centred
+// middle slot i: a grid of 3 columns (wide table: 2 rows), fewer rows centred, a short last row centred
 function slot(i) {
-  const m = S.mid.length, rows = Math.ceil(m / 3), r = Math.floor(i / 3), cols = r === rows - 1 ? m - 3 * r : 3;
-  const top = G0 + (3 - rows) * ROW / 2;
-  return {x: CX + (i % 3 - (cols - 1) / 2) * SLOT, y: top + r * ROW + CH * SM};
+  const m = S.mid.length, gc = gridCols(), rows = Math.ceil(m / gc), r = Math.floor(i / gc), cols = r === rows - 1 ? m - gc * r : gc;
+  const top = G0 + (GR - rows) * ROW / 2;
+  return {x: CX + (i % gc - (cols - 1) / 2) * SLOT, y: top + r * ROW + CH * SM};
 }
-const pileAt = (p, g) => p === me ? {x: CX, y: G0 + GH + 64} : {x: g[p].x, y: g[p].y + 56};
+// your trios lie between the middle and your hand; on the wide table, beside your hand
+const pileAt = (p, g) => p !== me ? {x: g[p].x, y: g[p].y + 56} : LAND ? {x: CX + 300, y: YM - 44} : {x: CX, y: G0 + GH() + 64};
 
 // each card of a hand: its place along the hand (lx), its scale (sc), and the lowest and highest still down (lo, hi).
 // Those two and the cards turned up are bigger. Others' hands stay a tight fan;
@@ -350,7 +412,7 @@ function spread(h, p, g) {
   const {s, step} = g[p], n = h.length, lo = h.findIndex(c => !c.up), hi = h.findLastIndex(c => !c.up);
   const big = i => i === lo || i === hi || h[i].up, sc = h.map((_, i) => s * (big(i) ? (p === me ? MEB : BIG) : 1));
   if (p !== me) return {lo, hi, sc, lx: h.map((_, i) => (i - (n - 1) / 2) * step)};
-  const w = sc.map(v => CW * v), room = W - 60;
+  const w = sc.map(v => CW * v), room = Math.min(W - 60, LAND ? 460 : W);
   let fixed = w[n - 1] || 0, k = 0;
   for (let i = 0; i < n - 1; i++) if (big(i)) fixed += w[i]; else k++;
   const st = Math.max(8, Math.min(44, (room - fixed) / Math.max(1, k))), q = Math.min(1, (room - k * st) / fixed); // q squeezes big cards only when they alone overflow
@@ -359,11 +421,26 @@ function spread(h, p, g) {
   return {lo, hi, sc, lx: left.map((l, i) => l + w[i] / 2 - tot / 2)};
 }
 
+// Menu › Lay on the table: a card turned over from a hand leaves it and lies face up in front of it, the j-th of u side by side.
+// Upright, others' cards lie beyond their trios; the wide table has no room, so there they lie over the trios for a moment.
+// Yours lie beyond your hand, far enough that your standing cards do not hide them; on the wide table, left of your hand (edge)
+const SF = .75, DX = CW * SF + 4;
+function laid(p, g, j, u, edge) {
+  const k = j - (u - 1) / 2;
+  if (p === me) return LAND ? {x: CX + edge - 14 - (u - j - .5) * DX, y: YM - 8, s: SF, lz: 2 + j, sh: true} : {x: CX + k * DX, y: YMF, s: SF, lz: 2 + j, sh: true};
+  const half = u * DX / 2, x = Math.max(L - 20 + half, Math.min(R + 20 - half, g[p].x));
+  return {x: x + k * DX, y: g[p].y + (LAND ? 8 : 62) + CH * SF, s: SF, lz: 2 + j};
+}
 function layout(X) {
   const g = seats(), P = [];
   X.hands.forEach((h, p) => {
     const {lo, hi, sc, lx} = spread(h, p, g), {x, y, rx} = g[p];
-    h.forEach((c, i) => { P[c.id] = {x, y, rx, s: sc[i], lx: lx[i], ly: c.up ? (p !== me ? -14 : -28) : 0, lz: c.up ? 20 + i : i === lo || i === hi ? 10 : i * .8, ry: p !== me && !c.up ? 180 : 0}; });
+    const u = h.filter(c => c.up).length, edge = h.length ? lx[0] - CW * sc[0] / 2 : 0;
+    let j = 0;
+    h.forEach((c, i) => {
+      if (c.up && pref.place) { P[c.id] = laid(p, g, j++, u, edge); return; }
+      P[c.id] = {x, y, rx, s: sc[i], lx: lx[i], ly: c.up ? (p !== me ? -14 : -28) : 0, lz: c.up ? 20 + i : i === lo || i === hi ? 10 : i * .8, ry: p !== me && !c.up ? 180 : 0, sh: p === me && c.up};
+    });
   });
   X.mid.forEach((c, i) => { if (c) P[c.id] = {...slot(i), lz: c.up ? 14 : .5, ry: c.up ? 0 : 180, s: SM}; });
   X.trios.forEach((vs, p) => vs.forEach((v, t) => {
@@ -375,12 +452,19 @@ function layout(X) {
 }
 
 // scale the table to the screen. A short screen (Safari's bars) leaves room at the sides: the table widens into it,
-// so the seats spread out and their tap areas grow instead of shrinking with the table
+// so the seats spread out and their tap areas grow instead of shrinking with the table.
+// A phone turned sideways gets a wide table (the user's ask, 2026-12-12): the others along the far long side, one at each end
 function fit() {
-  const v = $('#view'), f = Math.min(v.clientWidth / 390, v.clientHeight / 680);
-  W = Math.min(600, v.clientWidth / f); R = L + W; CX = L + W / 2;
-  $('#stage').style.width = W + 'px'; $('#tbl').style.width = W + 70 + 'px';
-  $('#stage').style.transform = `translateX(-50%) scale(${f})`;
+  const v = $('#view');
+  LAND = v.clientWidth > v.clientHeight * 1.15;
+  const [W0, H, D] = LAND ? [700, 448, 492] : [390, 680, 820]; // play width, stage height, table depth
+  [YF, G0, YS, YM, GR, YMF] = LAND ? [84, 148, 298, 484, 2, 0] : [112, 250, 528, 792, 3, 640];
+  const f = Math.min(v.clientWidth / W0, v.clientHeight / H);
+  W = Math.min(LAND ? 900 : 600, v.clientWidth / f); R = L + W; CX = L + W / 2;
+  // a narrow wide-screen (iPhone SE) leaves room above and below: the table sits at the bottom, by your thumbs
+  const dy = LAND ? Math.max(0, v.clientHeight - H * f) : 0;
+  Object.assign($('#stage').style, {width: W + 'px', height: H + 'px', transform: `translateX(-50%) translateY(${dy}px) scale(${f})`});
+  Object.assign($('#tbl').style, {width: W + 70 + 'px', height: D + 'px'});
 }
 
 function render() {
@@ -390,7 +474,7 @@ function render() {
     const el = els[id], tr = T(q);
     if (el.style.transform !== tr) el.style.transform = tr;
     el.classList.toggle('aim', id === aim);
-    el.classList.toggle('shown', !!q.lz && q.lz >= 20 && q.rx === RXME);
+    el.classList.toggle('shown', !!q.sh);
   });
   const mine = S.turn === me && !busy && S.winner < 0;
   let h = '';
@@ -467,10 +551,10 @@ async function step(m) {
   flash = r === 'fail' ? {k: 'fail', p: S.turn, a: first, b: c.v} : {k: r, p: S.turn, v: c.v};
   if (r !== 'fail') hold = pre;
   show(r === 'fail' ? 'flip' : 'flip win');
-  await wait(r === 'fail' ? 1700 : 1300);
+  await pace(r === 'fail' ? 1700 : 1300);
   if (S !== G) return;
   hold = null;
-  if (r === 'win') { put(NET ? RGAME : KEY, null); show(); await wait(700); if (S === G) showWin(); return; }
+  if (r === 'win') { put(NET ? RGAME : KEY, null); show(); await pace(700); if (S === G) showWin(); return; }
   endTurn(S); flash = null;
   save(); next(r === 'fail' ? 'slide' : '');
 }
@@ -480,12 +564,12 @@ async function next(sounds) {
   busy = S.bot[S.turn];
   show(sounds);
   if (!busy) return;
-  await wait(S.rev.length ? 650 : 900);
+  await pace(S.rev.length ? 650 : 900);
   if (S !== G) return;
   if (!S.bot[S.turn]) return next(); // the friend this computer played for is back
   const m = botMove(S);
   aim = cardAt(S, m).id; show();
-  await wait(450);
+  await pace(450);
   if (S === G) step(m);
 }
 
@@ -515,7 +599,7 @@ const WEB = 'https://spatarn99.github.io/korsam-game/', online = /(^|\.)github\.
 const myId = get('korsam-id') || Math.random().toString(36).slice(2, 12);
 put('korsam-id', myId);
 const bare = ({mem, ...x}) => x; // what computers remember stays on the host
-const saveRoom = () => { if (NET) put(ROOM, {code: NET.code, host: NET.host, players: NET.players, bots: NET.bots, level: NET.level, seats: NET.seats, at: Date.now()}); };
+const saveRoom = () => { if (NET) put(ROOM, {code: NET.code, host: NET.host, players: NET.players, bots: NET.bots, level: NET.level, tsec: NET.tsec, seats: NET.seats, at: Date.now()}); };
 const sendLobby = () => NET.R?.send({t: 'lobby', f: myId, players: NET.players, bots: NET.bots, level: NET.level});
 function share(snd = '', deal = false) {
   if (NET?.host && NET.seats && S) NET.R?.send({t: 'state', f: myId, seats: NET.seats, S: bare(S), hold: hold && bare(hold), flash, aim, busy, snd, deal});
@@ -574,18 +658,19 @@ $('#ldeal').onclick = () => {
   for (const p of NET.players) { let t = p.name, k = 2; while (names.includes(t)) t = `${p.name.slice(0, 9)} ${k++}`; names.push(t); }
   NET.seats = Object.fromEntries(NET.players.map((p, i) => [p.id, i])); // the host is always seat 0
   const g = newGame(n, NET.level, Math.random, names);
-  g.turn = Math.floor(Math.random() * n);
+  g.turn = Math.floor(Math.random() * n); g.tl = NET.tsec;
   $('#lobby').close();
   begin(g, true);
 };
 function toLobby() { NET.seats = null; home(); told(); }
 
 async function enter(code, host, R) {
-  const N = NET = {code, host, st: 'connecting', players: R?.players || (host ? [{id: myId, name: pref.name}] : []), bots: R?.bots ?? 1, level: R?.level || pref.level, seats: null};
+  const N = NET = {code, host, st: 'connecting', players: R?.players || (host ? [{id: myId, name: pref.name}] : []), bots: R?.bots ?? 1, level: R?.level || pref.level, tsec: R?.tsec ?? 20, seats: null};
   home();
   if (host) {
     seg($('#segB'), [0, 1, 2, 3, 4, 5].map(v => [v, v]), () => N.bots, v => { N.bots = v; told(); });
     seg($('#segR'), [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], () => N.level, v => { N.level = v; told(); });
+    seg($('#segT'), [[0, 'Off'], [15, '15 s'], [20, '20 s'], [30, '30 s'], [60, '60 s']], () => N.tsec, v => { N.tsec = v; told(); });
   }
   const g = host && R?.seats && get(RGAME);
   if (g) { N.seats = R.seats; begin(g, false); } else { saveRoom(); lobby(); }
@@ -608,6 +693,23 @@ function leave() {
   home();
 }
 function takeOver(p) { S.bot[p] = true; if (S.turn === p && !busy && S.winner < 0) next(); else show(); }
+
+// the turn timer in a room (S.tl seconds a card, 0: off): each phone counts from when it saw this card's wait begin.
+// The host turns a random card over for a person whose time is up: usually a miss, so the table moves on.
+// A chime tells you when your turn comes. shortcut: a reload starts the count again, fine among friends
+const TK = {k: '', turn: ''};
+setInterval(() => {
+  const c = $('#clk'), on = NET && S && S.winner < 0 && !S.bot[S.turn] && !busy && !dealing && !flash && $('#lobby') && !$('#lobby').open;
+  if (on && S.turn === me && !S.rev.length && TK.turn !== `${S.at}:${S.n}`) { TK.turn = `${S.at}:${S.n}`; chime(); }
+  if (!on || !S.tl) { c.hidden = true; TK.k = ''; return; }
+  const k = `${S.at}:${S.n}:${S.turn}`;
+  if (k !== TK.k) { TK.k = k; TK.t0 = Date.now(); }
+  const left = S.tl - (Date.now() - TK.t0) / 1000, s = Math.max(0, Math.ceil(left));
+  c.hidden = false; c.textContent = s; c.classList.toggle('low', left <= 5);
+  c.setAttribute('aria-label', `${s} seconds left for ${S.turn === me ? 'you' : name(S.turn)}`);
+  // a second's grace, for friends' phones that saw the wait begin a moment later
+  if (NET.host && left < -1) { const ms = moves(S); step(ms[Math.floor(Math.random() * ms.length)]); }
+}, 250);
 
 // the host hears a friend
 function onFriend(m) {
